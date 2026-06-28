@@ -21,8 +21,8 @@ android {
         applicationId = "com.example.emoscope"
         minSdk = 24
         targetSdk = 36
-        versionCode = 8
-        versionName = "5.8"
+        versionCode = 9
+        versionName = "6.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
