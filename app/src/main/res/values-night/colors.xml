@@ -18,8 +18,8 @@
     <!-- 图表暗色调 — 暗色模式下提亮以保证可见性 -->
     <color name="positive_green_dark">#34D399</color>
     <color name="danger_red_dark">#F87171</color>
-    <color name="accent_purple">#C4B5FD</color>
-    <color name="accent_purple_dark">#B794F4</color>
+    <color name="accent_purple">#67DBDB</color>
+    <color name="accent_purple_dark">#67DBDB</color>
 
     <!-- 装饰元素色 — 暗色模式 -->
     <color name="deco_accent">#C4B5FD</color>
@@ -61,18 +61,18 @@
     <!-- ═══════════════════════════════════════════════════════════
          Glass 系列 — 暗色模式覆盖（浅色文字 → 深色背景可见）
          ═══════════════════════════════════════════════════════════ -->
-    <color name="glass_canvas">#0E0F14</color>
-    <color name="glass_canvas_warm">#18181B</color>
-    <color name="glass_ink">#EBEBF0</color>
-    <color name="glass_ink_soft">#9E9EAF</color>
-    <color name="glass_ink_muted">#727080</color>
-    <color name="glass_panel">#1A1A22</color>
-    <color name="glass_panel_soft">#22222C</color>
-    <color name="glass_panel_strong">#2A2A36</color>
-    <color name="glass_stroke">#2D2D3A</color>
-    <color name="glass_stroke_cool">#2D2D3E</color>
+    <color name="glass_canvas">#080C16</color>
+    <color name="glass_canvas_warm">#131E36</color>
+    <color name="glass_ink">#F8FAFC</color>
+    <color name="glass_ink_soft">#B8C5DB</color>
+    <color name="glass_ink_muted">#B8C5DB</color>
+    <color name="glass_panel">#1B283D</color>
+    <color name="glass_panel_soft">#1B283D</color>
+    <color name="glass_panel_strong">#23364E</color>
+    <color name="glass_stroke">#29FFFFFF</color>
+    <color name="glass_stroke_cool">#29FFFFFF</color>
     <color name="glass_chip_bg">#2A2A36</color>
-    <color name="glass_selected_bg">#312D42</color>
+    <color name="glass_selected_bg">#204954</color>
     <color name="glass_blue">#7FB8FA</color>
     <color name="glass_blue_soft">#1A2A3E</color>
     <color name="glass_mint">#5AD0B5</color>
@@ -81,8 +81,8 @@
     <color name="glass_peach_soft">#2A1E18</color>
     <color name="glass_rose">#F090A8</color>
     <color name="glass_rose_soft">#2A1E22</color>
-    <color name="glass_violet">#C4B5FD</color>
-    <color name="glass_violet_soft">#1E1A2E</color>
+    <color name="glass_violet">#68E2D4</color>
+    <color name="glass_violet_soft">#193843</color>
     <color name="glass_shadow">#0A000000</color>
 
     <!-- 首页入口色 — 暗色模式保持语义对比度 -->
@@ -92,4 +92,10 @@
     <color name="home_entry_voice_soft">#1A142A</color>
     <color name="home_entry_face">#4FD0B0</color>
     <color name="home_entry_face_soft">#102820</color>
+    <color name="tide_card">#14FFFFFF</color>
+    <color name="tide_nav">#E60B101C</color>
+    <color name="tide_settings">#000000</color>
+    <color name="tide_group">#1C1C1E</color>
+    <color name="tide_cta">#78E4D6</color>
+    <color name="tide_on_cta">#092432</color>
 </resources>

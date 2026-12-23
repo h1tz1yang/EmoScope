@@ -24,7 +24,9 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.example.emoscope.AppBrand;
+import com.example.emoscope.BadgeCatalog;
 import com.example.emoscope.Constants;
+import com.example.emoscope.DeepSeekClient;
 import com.example.emoscope.EmoDatabaseHelper;
 import com.example.emoscope.GrowthInsightSummary;
 import com.example.emoscope.GrowthInsightDisplayPolicy;
@@ -59,7 +61,7 @@ public class WorkshopFragment extends Fragment {
     private TextView tvLevelBadge, tvLevelName, tvLevelProgress;
     private TextView tvInsightSample, tvInsightAverage, tvInsightPositive, tvInsightLow, tvInsightHigh;
     private LinearLayout llBadges;
-    private View levelProgressFill;
+    private com.google.android.material.progressindicator.CircularProgressIndicator levelRing;
     private MaterialCardView btnRefreshInsight, btnWriteJournal, btnEditGratitude;
     private MaterialCardView btnGenerateReport;
     private MaterialCardView btnMeditate3, btnMeditate5, btnMeditate10;
@@ -71,9 +73,19 @@ public class WorkshopFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        if (meditationOverlay != null && meditationOverlay.getParent() instanceof ViewGroup) {
+            ((ViewGroup) meditationOverlay.getParent()).removeView(meditationOverlay);
+        }
+        meditationOverlay = null;
         super.onDestroyView();
         if (meditationHandler != null) meditationHandler.removeCallbacksAndMessages(null);
         meditationHandler = null;
+    }
+
+    private void postToView(Runnable update) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            if (isAdded() && getView() != null && !getParentFragmentManager().isStateSaved()) update.run();
+        });
     }
 
     @Override
@@ -97,6 +109,8 @@ public class WorkshopFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         bindViews(view);
+        view.findViewById(R.id.avatarCare).setOnClickListener(v -> ((MainActivity) requireActivity()).openSettings());
+        view.findViewById(R.id.careSos).setOnClickListener(v -> ((MainActivity) requireActivity()).onSOSClicked());
         loadLevel();
         setupAiInsight();
         setupFaceAnalysis();
@@ -118,7 +132,7 @@ public class WorkshopFragment extends Fragment {
         tvLevelBadge = v.findViewById(R.id.tvLevelBadge);
         tvLevelName = v.findViewById(R.id.tvLevelName);
         tvLevelProgress = v.findViewById(R.id.tvLevelProgress);
-        levelProgressFill = v.findViewById(R.id.levelProgressFill);
+        levelRing = v.findViewById(R.id.levelRing);
         llBadges = v.findViewById(R.id.llBadges);
         btnRefreshInsight = v.findViewById(R.id.btnRefreshInsight);
         btnWriteJournal = v.findViewById(R.id.btnWriteJournal);
@@ -197,7 +211,7 @@ public class WorkshopFragment extends Fragment {
             Cursor cursor = null;
             try {
                 cursor = db.rawQuery("SELECT " + Constants.COL_TIME + ", "
-                        + Constants.COL_POSITIVE + " FROM " + Constants.TABLE_RECORDS
+                        + Constants.COL_POSITIVE + ", " + Constants.COL_DETAIL + " FROM " + Constants.TABLE_RECORDS
                         + " ORDER BY " + Constants.COL_ID + " DESC LIMIT 120", null);
 
                 int total = 0;
@@ -212,7 +226,8 @@ public class WorkshopFragment extends Fragment {
                     String time = cursor.getString(0);
                     if (!EmoDatabaseHelper.isWithinLastDays(time, 30)) continue;
                     boolean isPositive = cursor.getInt(1) == 1;
-                    int score = isPositive ? 75 : 25;
+                    int score = com.example.emoscope.MoodSpectrumPolicy.manualScore(
+                            cursor.getString(2), isPositive ? 75 : 25);
                     total++;
                     if (isPositive) positive++;
                     scoreSum += score;
@@ -232,7 +247,7 @@ public class WorkshopFragment extends Fragment {
                 final String low = total == 0 ? "--" : lowTime + "（" + lowScore + "分）";
                 final String high = total == 0 ? "--" : highTime + "（" + highScore + "分）";
 
-                requireActivity().runOnUiThread(() -> {
+                postToView(() -> {
                     setTextIfReady(tvInsightSample, "最近 30 天，共 " + fTotal + " 条记录");
                     setTextIfReady(tvInsightAverage, avg + " / 100");
                     setTextIfReady(tvInsightPositive, positiveRate + "%");
@@ -249,7 +264,7 @@ public class WorkshopFragment extends Fragment {
                     }
                 });
             } catch (Exception e) {
-                requireActivity().runOnUiThread(() -> {
+                postToView(() -> {
                     setTextIfReady(tvInsightSample, "最近 30 天，暂无记录");
                     setTextIfReady(tvInsightAverage, "-- / 100");
                     setTextIfReady(tvInsightPositive, "--");
@@ -264,7 +279,6 @@ public class WorkshopFragment extends Fragment {
                 });
             } finally {
                 if (cursor != null) cursor.close();
-                db.close();
             }
         });
     }
@@ -316,10 +330,9 @@ public class WorkshopFragment extends Fragment {
                 final String preview;
                 if (cursor.moveToFirst()) preview = cursor.getString(0);
                 else preview = GrowthJourneyMessage.emptyJournalPreview();
-                requireActivity().runOnUiThread(() -> tvJournalPreview.setText(preview));
+                postToView(() -> tvJournalPreview.setText(preview));
             } finally {
                 if (cursor != null) cursor.close();
-                db.close();
             }
         });
     }
@@ -351,31 +364,59 @@ public class WorkshopFragment extends Fragment {
                 final String existing;
                 if (cursor.moveToFirst()) existing = cursor.getString(0);
                 else existing = "";
-                requireActivity().runOnUiThread(() -> {
-                    if (!existing.isEmpty()) input.setText(existing);
+                postToView(() -> {
+                    if (input.length() == 0 && !existing.isEmpty()) input.setText(existing);
                 });
             } finally {
                 if (cursor != null) cursor.close();
-                db.close();
             }
         });
 
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                .setTitle("情绪日记")
-                .setView(input)
-                .setPositiveButton("保存", (dialog, which) -> {
-                    String content = input.getText().toString().trim();
-                    if (content.isEmpty()) { showSnackbar("日记内容不能为空"); return; }
-                    saveJournal(content);
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        showWritingDialog("情绪日记", input, this::saveJournal);
+    }
+
+    private void showWritingDialog(String title, EditText input, java.util.function.Consumer<String> save) {
+        boolean compact = getResources().getConfiguration().screenHeightDp < 640;
+        com.google.android.material.dialog.MaterialAlertDialogBuilder builder =
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext());
+        if (compact) {
+            int lines = getResources().getConfiguration().fontScale >= 1.8f ? 1 : 2;
+            input.setMinLines(lines);
+            input.setMaxLines(lines);
+            input.setVerticalScrollBarEnabled(true);
+            input.setHint(title);
+            input.setIncludeFontPadding(false);
+        } else {
+            builder.setTitle(title);
+        }
+        androidx.appcompat.app.AlertDialog dialog = builder.setView(input)
+                .setPositiveButton("保存", null)
+                .setNegativeButton(R.string.dialog_cancel, null).create();
+        dialog.show();
+        if (compact) {
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setIncludeFontPadding(false);
+            dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).setIncludeFontPadding(false);
+            dialog.getWindow().setGravity(android.view.Gravity.TOP);
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        }
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String content = input.getText().toString().trim();
+            if (content.isEmpty()) {
+                input.setError("请先写下一点内容");
+                return;
+            }
+            save.accept(content);
+            dialog.dismiss();
+        });
     }
 
     private void saveJournal(String content) {
         executor.execute(() -> {
-            dbHelper.saveRecord("心灵日记", content, true);
-            requireActivity().runOnUiThread(() -> {
+            if (!dbHelper.saveRecord("心灵日记", content, true)) {
+                postToView(() -> showSnackbar(getString(R.string.record_write_failed)));
+                return;
+            }
+            postToView(() -> {
                 showSnackbar("日记已保存");
                 loadJournalPreview();
                 loadBadges();
@@ -391,7 +432,12 @@ public class WorkshopFragment extends Fragment {
             int minutes = 3;
             if (v == btnMeditate5) minutes = 5;
             else if (v == btnMeditate10) minutes = 10;
-            startMeditation(root, minutes);
+            final int duration = minutes;
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.tidal_mode)
+                    .setItems(new String[]{getString(R.string.tidal_box), getString(R.string.tidal_four)},
+                            (dialog, mode) -> startMeditation(root, duration, mode))
+                    .show();
         };
         btnMeditate3.setOnClickListener(starter);
         btnMeditate5.setOnClickListener(starter);
@@ -421,7 +467,22 @@ public class WorkshopFragment extends Fragment {
         }
     }
 
-    private void startMeditation(View root, int minutes) {
+    private String breathCue(int mode, int elapsed) {
+        long[] phases = Constants.BREATH_PHASES[mode];
+        long cycle = 0;
+        for (long ms : phases) cycle += ms;
+        long offset = (elapsed * 1000L) % cycle;
+        for (int i = 0; i < phases.length; i++) {
+            if (offset < phases[i]) {
+                int cue = i == 0 ? R.string.tidal_inhale : i == 2 ? R.string.tidal_exhale : R.string.tidal_hold;
+                return getString(R.string.tidal_phase, getString(cue), (phases[i] - offset) / 1000);
+            }
+            offset -= phases[i];
+        }
+        return "";
+    }
+
+    private void startMeditation(View root, int minutes, int mode) {
         if (meditationOverlay != null && meditationOverlay.getVisibility() == View.VISIBLE) return;
         if (getActivity() == null || getActivity().isFinishing()) return;
 
@@ -436,14 +497,15 @@ public class WorkshopFragment extends Fragment {
         }
 
         android.widget.FrameLayout overlay = new android.widget.FrameLayout(ctx);
-        overlay.setBackgroundColor(ContextCompat.getColor(ctx, R.color.overlay_dark_90));
+        overlay.setBackgroundResource(R.drawable.tide_canvas);
         overlay.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         overlay.setClickable(true);
 
         TextView guideText = new TextView(ctx);
-        guideText.setText("闭上眼睛，专注呼吸...\n\n吸气... 感受空气充满肺部...\n呼气... 让所有紧张随气息释放...");
-        guideText.setTextColor(ContextCompat.getColor(ctx, android.R.color.white));
+        guideText.setText(breathCue(mode, 0));
+        guideText.setTextColor(ctx.getColor(R.color.glass_violet));
+        guideText.setGravity(android.view.Gravity.CENTER);
         guideText.setTextSize(18);
         guideText.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         guideText.setPadding(40, 0, 40, 0);
@@ -451,29 +513,37 @@ public class WorkshopFragment extends Fragment {
         final TextView timerText = new TextView(ctx);
         final int[] seconds = {minutes * 60};
         timerText.setText(String.format(Locale.getDefault(), "%d:%02d", seconds[0] / 60, seconds[0] % 60));
-        timerText.setTextColor(ContextCompat.getColor(ctx, android.R.color.white));
+        timerText.setTextColor(ctx.getColor(R.color.glass_ink));
+        timerText.setFontFeatureSettings("tnum");
         timerText.setTextSize(48);
         timerText.setTypeface(null, android.graphics.Typeface.BOLD);
         timerText.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
 
         TextView closeBtn = new TextView(ctx);
-        closeBtn.setText("结束冥想");
-        closeBtn.setTextColor(ContextCompat.getColor(ctx, R.color.overlay_white_50));
+        closeBtn.setId(R.id.endMeditation);
+        closeBtn.setText(R.string.tidal_end_meditation);
+        closeBtn.setGravity(android.view.Gravity.CENTER);
+        closeBtn.setBackgroundResource(R.drawable.tide_cta);
+        int dp = Math.round(getResources().getDisplayMetrics().density);
+        closeBtn.setMinimumHeight(dp * 48);
+        closeBtn.setTextColor(ctx.getColor(R.color.tide_on_cta));
         closeBtn.setTextSize(14);
         closeBtn.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        closeBtn.setPadding(20, 40, 20, 20);
+        closeBtn.setPadding(32 * dp, 10 * dp, 32 * dp, 10 * dp);
 
         LinearLayout overlayLayout = new LinearLayout(ctx);
         overlayLayout.setOrientation(LinearLayout.VERTICAL);
         overlayLayout.setGravity(android.view.Gravity.CENTER);
         overlayLayout.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        com.example.emoscope.MoodOrbView flower = new com.example.emoscope.MoodOrbView(ctx, null);
+        overlayLayout.addView(flower, new LinearLayout.LayoutParams(148 * dp, 148 * dp));
         overlayLayout.addView(guideText, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         overlayLayout.addView(timerText, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         overlayLayout.addView(closeBtn, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         overlay.addView(overlayLayout);
 
         rootView.addView(overlay);
@@ -500,16 +570,8 @@ public class WorkshopFragment extends Fragment {
                     return;
                 }
                 timerText.setText(String.format(Locale.getDefault(), "%d:%02d", seconds[0] / 60, seconds[0] % 60));
+                guideText.setText(breathCue(mode, minutes * 60 - seconds[0]));
                 if (seconds[0] % 30 == 0) {
-                    String[] guides = {
-                        "放松肩膀，感受重力的牵引...",
-                        "观察你的呼吸，不要试图改变它...",
-                        "如果有杂念，轻轻地把注意力带回呼吸...",
-                        "从头到脚扫描你的身体，释放每一个部位的紧张...",
-                        "感受此刻的宁静，这是属于你的时间...",
-                        "每一次呼气，让压力离开你的身体...",
-                    };
-                    guideText.setText(guides[seconds[0] / 30 % guides.length]);
                     meditationHaptic(new long[]{15}, new int[]{100});
                 }
                 if (meditationHandler != null) {
@@ -531,10 +593,14 @@ public class WorkshopFragment extends Fragment {
         });
     }
 
+    public boolean closeMeditation() {
+        return meditationOverlay != null && meditationOverlay.findViewById(R.id.endMeditation).performClick();
+    }
+
     private void saveMeditationLog(int minutes) {
         executor.execute(() -> {
             dbHelper.saveRecord("正念冥想", "完成 " + minutes + " 分钟正念冥想练习", true);
-            requireActivity().runOnUiThread(() -> {
+            postToView(() -> {
                 loadBadges();
                 loadLevel();
             });
@@ -573,19 +639,12 @@ public class WorkshopFragment extends Fragment {
         String existing = prefs.getString("gratitude_" + today, "");
         if (!existing.isEmpty()) input.setText(existing);
 
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                .setTitle("感恩清单")
-                .setView(input)
-                .setPositiveButton("保存", (dialog, which) -> {
-                    String content = input.getText().toString().trim();
-                    if (content.isEmpty()) return;
-                    prefs.edit().putString("gratitude_" + today, content).apply();
-                    tvGratitudeContent.setText(content);
-                    showSnackbar("感恩清单已更新");
-                    loadBadges();
-                })
-                .setNegativeButton("取消", null)
-                .show();
+        showWritingDialog("感恩清单", input, content -> {
+            prefs.edit().putString("gratitude_" + today, content).apply();
+            tvGratitudeContent.setText(content);
+            showSnackbar("感恩清单已更新");
+            loadBadges();
+        });
     }
 
     // ═══════════════════════════ AI 周报 ═══════════════════════════
@@ -602,23 +661,20 @@ public class WorkshopFragment extends Fragment {
             Cursor cursor = null;
             try {
                 cursor = db.rawQuery("SELECT " + Constants.COL_TIME + ", "
-                        + Constants.COL_POSITIVE + ", " + Constants.COL_DETAIL
+                        + Constants.COL_POSITIVE
                         + " FROM " + Constants.TABLE_RECORDS
                         + " ORDER BY " + Constants.COL_ID + " DESC LIMIT 80", null);
 
                 int total = 0;
                 int pos = 0, neg = 0;
-                List<String> details = new ArrayList<>();
                 while (cursor.moveToNext()) {
                     if (!EmoDatabaseHelper.isWithinLastDays(cursor.getString(0), 7)) continue;
                     total++;
                     if (cursor.getInt(1) == 1) pos++; else neg++;
-                    String d = cursor.getString(2);
-                    if (d != null && details.size() < 20) details.add(d);
                 }
 
                 if (total < 3) {
-                    requireActivity().runOnUiThread(() ->
+                    postToView(() ->
                             showSnackbar("需要至少 3 条本周记录才能生成报告"));
                     return;
                 }
@@ -627,8 +683,8 @@ public class WorkshopFragment extends Fragment {
                 StringBuilder report = new StringBuilder();
                 report.append("本周记录回顾\n\n");
                 report.append("记录总数：").append(total).append(" 条\n");
-                report.append("近期概况：").append(String.format("%.0f", avgScore)).append(" 条记录\n");
-                report.append("积极占比：").append(String.format("%.0f", (float) pos / total * 100)).append("%\n\n");
+                report.append("近期概况：").append(String.format(Locale.getDefault(), "%.0f", avgScore)).append(" 条记录\n");
+                report.append("积极占比：").append(String.format(Locale.getDefault(), "%.0f", (float) pos / total * 100)).append("%\n\n");
 
                 // 温和表述，不使用诊断性标签
                 if (avgScore >= 65) report.append("你可能注意到：本周整体状态比较平稳，保持当前节奏即可。\n");
@@ -637,31 +693,72 @@ public class WorkshopFragment extends Fragment {
                 report.append("\n提醒：这份报告只反映记录的趋势，不是诊断。如果持续感到困扰，可以联系信任的人或专业资源。\n");
 
                 final String finalReport = report.toString();
-                requireActivity().runOnUiThread(() -> {
-                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                            .setTitle("本周记录回顾")
-                            .setMessage(finalReport)
-                            .setPositiveButton("关闭", null)
-                            .setNeutralButton("分享文字", (d, w) -> {
-                                Intent share = new Intent(Intent.ACTION_SEND);
-                                share.setType("text/plain");
-                                share.putExtra(Intent.EXTRA_TEXT, finalReport);
-                                startActivity(Intent.createChooser(share, "分享报告"));
-                            })
-                            .setNegativeButton("导出图片", (d, w) -> exportReportImage(finalReport))
-                            .show();
-                });
+                postToView(() -> showWeeklyReportWithAi(finalReport));
             } finally {
                 if (cursor != null) cursor.close();
-                db.close();
             }
         });
     }
 
+    private void showWeeklyReportWithAi(String localReport) {
+        if (!(requireActivity() instanceof MainActivity)) {
+            showWeeklyReportDialog(localReport);
+            return;
+        }
+        MainActivity mainActivity = (MainActivity) requireActivity();
+        if (!mainActivity.aiSession().allowed()) {
+            showWeeklyReportDialog(localReport);
+            return;
+        }
+        mainActivity.requestWeeklyAiFeedback(localReport, new DeepSeekClient.SimpleAiCallback() {
+            @Override
+            public void onStarted() {
+                if (!isAdded()) return;
+                postToView(() -> showSnackbar("AI 正在补充周报反馈..."));
+            }
+
+            @Override
+            public void onResponse(String replyText) {
+                if (!isAdded()) return;
+                String reportWithAi = localReport + "\n\nAI 反馈\n" + replyText;
+                showWeeklyReportDialog(reportWithAi);
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                if (!isAdded()) return;
+                postToView(() -> {
+                    showSnackbar(errorMessage);
+                    showWeeklyReportDialog(localReport);
+                });
+            }
+        });
+    }
+
+    private void showWeeklyReportDialog(String reportText) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("本周记录回顾")
+                .setMessage(reportText)
+                .setPositiveButton("关闭", null)
+                .setNeutralButton("分享文字", (d, w) -> {
+                    Intent share = new Intent(Intent.ACTION_SEND);
+                    share.setType("text/plain");
+                    share.putExtra(Intent.EXTRA_TEXT, reportText);
+                    startActivity(Intent.createChooser(share, "分享报告"));
+                })
+                .setNegativeButton("导出图片", (d, w) -> exportReportImage(reportText))
+                .show();
+    }
+
     // ═══════════════════════════ 成就系统 ═══════════════════════════
-    private void setupBadges() { loadBadges(); }
+    private void setupBadges() {
+        renderBadges(BadgeCatalog.unlockedBadges(new BadgeCatalog.Progress(
+                0, 0, 0, 0, 0, 0)));
+        loadBadges();
+    }
 
     private void loadBadges() {
+        SharedPreferences prefs = requireContext().getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
         executor.execute(() -> {
             SQLiteDatabase db = dbHelper.getReadableDatabase();
             Cursor cursor = null;
@@ -681,7 +778,6 @@ public class WorkshopFragment extends Fragment {
                 }
                 cursor.close();
 
-                SharedPreferences prefs = requireContext().getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
                 int streak = prefs.getInt(Constants.KEY_STREAK_COUNT, 0);
 
                 int gratitudeDays = 0;
@@ -693,75 +789,19 @@ public class WorkshopFragment extends Fragment {
                     cal.add(Calendar.DAY_OF_MONTH, -1);
                 }
 
-                final List<String[]> badges = new ArrayList<>();
-                String badgeIcon = String.valueOf(R.drawable.ic_workshop_badge);
-                if (totalRecords >= 1) badges.add(new String[]{badgeIcon, "初来乍到", "第一次情绪记录"});
-                if (totalRecords >= 10) badges.add(new String[]{badgeIcon, "数据收集者", "累计 10 条记录"});
-                if (totalRecords >= 50) badges.add(new String[]{badgeIcon, "情绪达人", "累计 50 条记录"});
-                if (streak >= 3) badges.add(new String[]{badgeIcon, "三日坚持", "连续 3 天记录"});
-                if (streak >= 7) badges.add(new String[]{badgeIcon, "一周之星", "连续 7 天记录"});
-                if (streak >= 30) badges.add(new String[]{badgeIcon, "月度王者", "连续 30 天记录"});
-                if (journalCount >= 1) badges.add(new String[]{badgeIcon, "日记起步", "写了第一篇日记"});
-                if (journalCount >= 5) badges.add(new String[]{badgeIcon, "日记爱好者", "写了 5 篇日记"});
-                if (meditationCount >= 1) badges.add(new String[]{badgeIcon, "冥想初体验", "完成第一次冥想"});
-                if (meditationCount >= 5) badges.add(new String[]{badgeIcon, "正念修行者", "完成 5 次冥想"});
-                if (gratitudeDays >= 1) badges.add(new String[]{badgeIcon, "感恩之心", "写下第一份感恩清单"});
-                if (gratitudeDays >= 7) badges.add(new String[]{badgeIcon, "感恩践行者", "7 天感恩记录"});
+                final List<BadgeCatalog.Badge> badges = BadgeCatalog.unlockedBadges(
+                        new BadgeCatalog.Progress(
+                                totalRecords,
+                                manualCount,
+                                journalCount,
+                                meditationCount,
+                                gratitudeDays,
+                                streak
+                        )
+                );
 
-                int maxDisplay = Math.min(badges.size(), 6);
-                final List<String[]> displayBadges = badges.subList(
-                        Math.max(0, badges.size() - maxDisplay), badges.size());
-
-                requireActivity().runOnUiThread(() -> {
-                    llBadges.removeAllViews();
-                    for (String[] badge : displayBadges) {
-                        LinearLayout badgeView = new LinearLayout(requireContext());
-                        badgeView.setOrientation(LinearLayout.VERTICAL);
-                        badgeView.setGravity(android.view.Gravity.CENTER);
-                        badgeView.setPadding(8, 4, 8, 4);
-                        badgeView.setLayoutParams(new LinearLayout.LayoutParams(
-                                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-
-                        MaterialCardView circle = new MaterialCardView(requireContext());
-                        circle.setCardBackgroundColor(ContextCompat.getColor(requireContext(),
-                                R.color.cat_badge_container));
-                        circle.setRadius(20 * getResources().getDisplayMetrics().density);
-                        circle.setContentPadding(5, 5, 5, 5);
-                        circle.setStrokeWidth(1);
-                        circle.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.cat_badge));
-
-                        ImageView icon = new ImageView(requireContext());
-                        icon.setImageResource(Integer.parseInt(badge[0]));
-                        icon.setColorFilter(ContextCompat.getColor(requireContext(), R.color.cat_badge));
-                        circle.addView(icon);
-                        badgeView.addView(circle);
-
-                        TextView name = new TextView(requireContext());
-                        name.setText(badge[1]);
-                        name.setTextSize(10);
-                        name.setTextColor(MaterialColors.getColor(requireContext(),
-                                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
-                        name.setGravity(android.view.Gravity.CENTER);
-                        name.setPadding(0, 4, 0, 0);
-                        badgeView.addView(name);
-                        llBadges.addView(badgeView);
-                    }
-
-                    if (displayBadges.isEmpty()) {
-                        TextView hint = new TextView(requireContext());
-                        hint.setText("开始记录情绪，解锁你的第一个徽章");
-                        hint.setTextSize(12);
-                        hint.setTextColor(MaterialColors.getColor(requireContext(),
-                                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
-                        hint.setGravity(android.view.Gravity.CENTER);
-                        llBadges.addView(hint, new LinearLayout.LayoutParams(
-                                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-                    }
-
-                    if (tvBadgeSummary != null) {
-                        tvBadgeSummary.setText(String.format(Locale.getDefault(), "%d/12", badges.size()));
-                    }
-
+                postToView(() -> {
+                    renderBadges(badges);
                     // 新徽章解锁 → 彩带！
                     if (badges.size() > lastBadgeCount && lastBadgeCount > 0 && confettiView != null) {
                         confettiView.burst();
@@ -770,9 +810,73 @@ public class WorkshopFragment extends Fragment {
                 });
             } finally {
                 if (cursor != null) cursor.close();
-                db.close();
             }
         });
+    }
+
+    private void renderBadges(List<BadgeCatalog.Badge> badges) {
+        if (llBadges == null) return;
+
+        List<BadgeCatalog.Badge> all = BadgeCatalog.allBadges();
+        llBadges.removeAllViews();
+        int columns = getResources().getConfiguration().fontScale > 1.3f ? 2 : 4;
+        LinearLayout row = null;
+        int[] symbols = {R.drawable.tide_now, R.drawable.tide_shield, R.drawable.tide_face,
+                R.drawable.tide_care, R.drawable.tide_quick, R.drawable.tide_rhythm,
+                R.drawable.tide_sun, R.drawable.tide_calendar, R.drawable.tide_book,
+                R.drawable.tide_leaf, R.drawable.tide_gift, R.drawable.tide_star};
+        int index = 0;
+        for (BadgeCatalog.Badge badge : all) {
+            if (index++ % columns == 0) {
+                row = new LinearLayout(requireContext());
+                llBadges.addView(row);
+            }
+            boolean unlocked = false;
+            for (BadgeCatalog.Badge earned : badges) {
+                if (earned.name.equals(badge.name)) unlocked = true;
+            }
+            LinearLayout badgeView = new LinearLayout(requireContext());
+            badgeView.setOrientation(LinearLayout.VERTICAL);
+            badgeView.setGravity(android.view.Gravity.CENTER);
+            badgeView.setPadding(2, 6, 2, 12);
+            badgeView.setContentDescription(badge.name + "：" + badge.description);
+            badgeView.setLayoutParams(new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+
+            MaterialCardView circle = new MaterialCardView(requireContext());
+            circle.setCardBackgroundColor(ContextCompat.getColor(requireContext(),
+                    R.color.glass_violet_soft));
+            circle.setRadius(20 * getResources().getDisplayMetrics().density);
+            int inset = Math.round(6 * getResources().getDisplayMetrics().density);
+            circle.setContentPadding(inset, inset, inset, inset);
+            circle.setCardElevation(0);
+            circle.setAlpha(unlocked ? 1f : .32f);
+            if (!unlocked) badgeView.setContentDescription(getString(R.string.tidal_unlock) + badge.name);
+            circle.setStrokeWidth(1);
+            circle.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.glass_violet));
+
+            ImageView icon = new ImageView(requireContext());
+            icon.setImageResource(symbols[index - 1]);
+            icon.setColorFilter(ContextCompat.getColor(requireContext(), R.color.glass_violet));
+            circle.addView(icon);
+            badgeView.addView(circle, inset * 6, inset * 6);
+
+            TextView name = new TextView(requireContext());
+            name.setText(badge.name);
+            name.setTextSize(12);
+            name.setIncludeFontPadding(false);
+            name.setTextColor(MaterialColors.getColor(requireContext(),
+                    com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
+            name.setGravity(android.view.Gravity.CENTER);
+            name.setPadding(0, 4, 0, 0);
+            badgeView.addView(name);
+            row.addView(badgeView);
+        }
+
+        if (tvBadgeSummary != null) {
+            tvBadgeSummary.setText(String.format(Locale.getDefault(),
+                    "%d/%d", badges.size(), BadgeCatalog.TOTAL_BADGE_COUNT));
+        }
     }
 
     // ═══════════════════════════ 成长等级 ═══════════════════════════
@@ -785,56 +889,24 @@ public class WorkshopFragment extends Fragment {
                 int totalRecords = 0;
                 if (cursor.moveToFirst()) totalRecords = cursor.getInt(0);
 
-                int level = 0;
-                for (int i = Constants.LEVEL_THRESHOLDS.length - 1; i >= 0; i--) {
-                    if (totalRecords >= Constants.LEVEL_THRESHOLDS[i]) {
-                        level = i;
-                        break;
-                    }
-                }
-                int nextThreshold = level < Constants.LEVEL_THRESHOLDS.length - 1
-                        ? Constants.LEVEL_THRESHOLDS[level + 1] : totalRecords;
-                int need = Math.max(0, nextThreshold - totalRecords);
-
-                final int fLevel = level;
-                final int fTotal = totalRecords;
-                final int fNeed = need;
-
-                requireActivity().runOnUiThread(() -> {
-                    GrowthJourneyMessage journey = GrowthJourneyMessage.forRecords(fTotal, fLevel,
-                            Constants.LEVEL_NAMES[fLevel], nextThreshold, fNeed);
+                GrowthProgress progress = GrowthProgress.forRecords(totalRecords);
+                postToView(() -> {
+                    GrowthJourneyMessage journey = progress.message;
                     if (tvLevelBadge != null)
                         tvLevelBadge.setText(journey.badge);
                     if (tvLevelName != null)
                         tvLevelName.setText(journey.title);
                     if (tvLevelProgress != null) tvLevelProgress.setText(journey.progress);
-                    updateLevelProgress(fTotal, Constants.LEVEL_THRESHOLDS[fLevel], nextThreshold);
+                    updateLevelProgress(progress.ratio);
                 });
             } finally {
                 if (cursor != null) cursor.close();
-                db.close();
             }
         });
     }
 
-    private void updateLevelProgress(int totalRecords, int currentThreshold, int nextThreshold) {
-        if (levelProgressFill == null) return;
-        View parent = (View) levelProgressFill.getParent();
-        if (parent == null) return;
-        parent.post(() -> {
-            int trackWidth = parent.getWidth();
-            if (trackWidth <= 0) return;
-            float ratio;
-            if (nextThreshold <= currentThreshold) {
-                ratio = 1f;
-            } else {
-                ratio = (float) (totalRecords - currentThreshold) / (nextThreshold - currentThreshold);
-            }
-            ratio = Math.max(0.08f, Math.min(1f, ratio));
-            ViewGroup.LayoutParams lp = levelProgressFill.getLayoutParams();
-            lp.width = Math.max(8, Math.round(trackWidth * ratio));
-            levelProgressFill.setLayoutParams(lp);
-        });
+    private void updateLevelProgress(float ratio) {
+        levelRing.setProgress(Math.round(ratio * 100));
     }
 
     private void exportReportImage(String reportText) {
@@ -913,6 +985,11 @@ public class WorkshopFragment extends Fragment {
 
     private void showSnackbar(String msg) {
         View v = getView();
-        if (v != null) Snackbar.make(v, msg, Snackbar.LENGTH_SHORT).show();
+        if (v == null) return;
+        Snackbar snackbar = Snackbar.make(v, msg, Snackbar.LENGTH_SHORT)
+                .setTextColor(requireContext().getColor(R.color.tide_on_cta));
+        View nav = requireActivity().findViewById(R.id.bottomNav);
+        if (nav != null && nav.isShown()) snackbar.setAnchorView(nav);
+        snackbar.show();
     }
 }

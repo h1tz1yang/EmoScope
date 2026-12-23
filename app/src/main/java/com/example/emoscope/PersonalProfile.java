@@ -38,6 +38,6 @@ public class PersonalProfile {
     }
 
     public String summary() {
-        return displayName + " · " + identityLabel + " · 关注" + focusGoal + " · 本机保存";
+        return displayName + "，" + identityLabel + "（" + focusGoal + "，仅存本机）";
     }
 }

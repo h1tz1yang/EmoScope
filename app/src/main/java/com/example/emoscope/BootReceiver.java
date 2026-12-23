@@ -17,12 +17,15 @@ public class BootReceiver extends BroadcastReceiver {
             Log.i(Constants.TAG, "BootReceiver: rescheduling reminders + DB maintenance");
             NotificationHelper.rescheduleIfNeeded(context);
             // 清理超过 180 天的旧记录，防止数据库无限膨胀
-            try {
-                int deleted = new EmoDatabaseHelper(context).deleteRecordsOlderThan(180);
-                if (deleted > 0) Log.i(Constants.TAG, "BootReceiver: cleaned " + deleted + " old records");
-            } catch (Exception e) {
-                Log.e(Constants.TAG, "BootReceiver: DB cleanup failed", e);
-            }
+            PendingResult pending = goAsync();
+            AppResources resources = AppResources.get(context);
+            resources.database.execute(() -> {
+                try {
+                    resources.helper.deleteRecordsOlderThan(180);
+                } finally {
+                    pending.finish();
+                }
+            });
         }
     }
 }

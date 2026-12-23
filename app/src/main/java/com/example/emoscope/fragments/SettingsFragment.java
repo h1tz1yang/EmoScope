@@ -76,7 +76,8 @@ public class SettingsFragment extends Fragment {
     private boolean isHapticEnabled;
     private float shakeThreshold;
     private String emergencyContact;
-    private String deepseekApiKey;
+    private com.example.emoscope.AiSession ai;
+    private android.widget.CompoundButton aiConsent;
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -96,14 +97,28 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         bindViews(view);
+        if (getResources().getConfiguration().fontScale >= 1.4f) expandTextSpace(view);
+        view.findViewById(R.id.closeSettings).setOnClickListener(v ->
+                ((com.example.emoscope.MainActivity) requireActivity()).closeSettings());
         loadPreferences();
         updateUI();
         setupInteractions();
     }
 
+    private void expandTextSpace(View view) {
+        if (view instanceof android.widget.ImageView && view.getId() == View.NO_ID
+                && view.getContentDescription() == null) {
+            view.setVisibility(View.GONE);
+        } else if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) expandTextSpace(group.getChildAt(i));
+        }
+    }
+
     private void bindViews(View v) {
         tvCurrentContact = v.findViewById(R.id.tvCurrentContact);
         tvCurrentSensitivity = v.findViewById(R.id.tvCurrentSensitivity);
+        aiConsent = v.findViewById(R.id.switchAiConsent);
         tvCurrentApiKey = v.findViewById(R.id.tvCurrentApiKey);
         tvCurrentGoal = v.findViewById(R.id.tvCurrentGoal);
         tvProfileSummary = v.findViewById(R.id.tvProfileSummary);
@@ -127,7 +142,7 @@ public class SettingsFragment extends Fragment {
     }
 
     private void loadPreferences() {
-        deepseekApiKey = secureStorage.get(Constants.KEY_API_KEY, Constants.DEFAULT_API_KEY);
+        ai = ((MainActivity) requireActivity()).aiSession();
         emergencyContact = secureStorage.get(Constants.KEY_CONTACT, Constants.DEFAULT_CONTACT);
         isTtsEnabled = prefs.getBoolean(Constants.KEY_TTS, Constants.DEFAULT_TTS);
         isHapticEnabled = prefs.getBoolean(Constants.KEY_HAPTIC, Constants.DEFAULT_HAPTIC);
@@ -149,12 +164,9 @@ public class SettingsFragment extends Fragment {
             tvCurrentSensitivity.setText("中等");
         }
 
-        if (deepseekApiKey.length() > 10) {
-            tvCurrentApiKey.setText(deepseekApiKey.substring(0, 5) + "..."
-                    + deepseekApiKey.substring(deepseekApiKey.length() - 4));
-        } else {
-            tvCurrentApiKey.setText("未配置");
-        }
+        tvCurrentApiKey.setText(ai.configured() ? R.string.api_key_set : R.string.api_key_unset);
+        aiConsent.setEnabled(ai.configured());
+        aiConsent.setChecked(ai.allowed());
         if (tvCurrentGoal != null) {
             tvCurrentGoal.setText(prefs.getString(
                     Constants.KEY_FOCUS_GOAL, Constants.DEFAULT_FOCUS_GOAL));
@@ -177,7 +189,7 @@ public class SettingsFragment extends Fragment {
 
         syncTtsIcon();
         if (tvAppVersion != null) {
-            tvAppVersion.setText("心镜 · v" + com.example.emoscope.BuildConfig.VERSION_NAME);
+            tvAppVersion.setText(getString(R.string.settings_version_label, com.example.emoscope.BuildConfig.VERSION_NAME));
         }
     }
 
@@ -335,36 +347,49 @@ public class SettingsFragment extends Fragment {
                     .setMessage("SOS 会在你确认后向此号码发送求助短信。")
                     .setView(input)
                     .setPositiveButton("保存", (d, w) -> {
-                        emergencyContact = input.getText().toString().trim();
-                        secureStorage.put(Constants.KEY_CONTACT, emergencyContact);
+                        String value = input.getText().toString().trim();
+                        if (!secureStorage.put(Constants.KEY_CONTACT, value)) {
+                            showSnackbar("联系人安全存储失败，未保存");
+                            return;
+                        }
+                        emergencyContact = value;
                         updateUI();
                     })
                     .setNegativeButton("取消", null)
                     .show();
         });
 
-        btnSetApiKey.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-            EditText input = new EditText(requireContext());
-            input.setInputType(InputType.TYPE_CLASS_TEXT
-                    | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-            input.setText(deepseekApiKey);
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("配置 DeepSeek API Key")
-                    .setMessage("API Key 会加密保存在本机。确认保存即表示你已了解：使用 AI 解读时，输入文本、情绪线索和必要上下文可能发送到 DeepSeek 服务。清空 API Key 可随时停止此类发送。")
-                    .setView(input)
-                    .setPositiveButton("确认", (d, w) -> {
-                        deepseekApiKey = input.getText().toString().trim();
-                        secureStorage.put(Constants.KEY_API_KEY, deepseekApiKey);
-                        prefs.edit().putBoolean(Constants.KEY_AI_DATA_CONSENT,
-                                !deepseekApiKey.isEmpty()).apply();
-                        updateUI();
-                        if (getActivity() instanceof MainActivity) {
-                            ((MainActivity) getActivity()).onApiKeyChanged(deepseekApiKey);
-                        }
-                    })
+        aiConsent.setOnCheckedChangeListener((button, enabled) -> {
+            if (isRestoringUI || enabled == ai.allowed()) return;
+            aiConsent.setChecked(ai.allowed());
+            if (!enabled) saveConsent(false);
+            else new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("允许向 DeepSeek 发送数据？")
+                    .setMessage(R.string.ai_disclosure)
                     .setNegativeButton("取消", null)
-                    .show();
+                    .setPositiveButton("同意并开启", (d, w) -> saveConsent(true)).show();
+        });
+        btnSetApiKey.setOnClickListener(v -> {
+            EditText input = new EditText(requireContext());
+            input.setSingleLine(true);
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            input.setTransformationMethod(android.text.method.PasswordTransformationMethod.getInstance());
+            input.setSaveEnabled(false);
+            if (Build.VERSION.SDK_INT >= 26) input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.dialog_api_title)
+                    .setMessage(R.string.dialog_api_message)
+                    .setView(input)
+                    .setPositiveButton("保存", (d, w) -> {
+                        String value = input.getText().toString().trim();
+                        if (!com.example.emoscope.AiDataConsentPolicy.hasApiKey(value)) {
+                            showSnackbar("密钥格式不正确，请输入完整的 DeepSeek API Key");
+                            return;
+                        }
+                        replaceKey(value);
+                    })
+                    .setNeutralButton("清除密钥", (d, w) -> replaceKey(""))
+                    .setNegativeButton("取消", null).show();
         });
 
         btnSetSensitivity.setOnClickListener(v -> {
@@ -520,21 +545,19 @@ public class SettingsFragment extends Fragment {
 
     private void clearLocalData() {
         Context appContext = requireContext().getApplicationContext();
-        LocalDataManager.clearAllLocalData(appContext);
+        ((MainActivity) requireActivity()).stopAiPresentation();
+        LocalDataManager.clearAllLocalData(appContext, success -> {
+            if (!isAdded() || getView() == null) return;
+            if (!success) {
+                updateUI();
+                showSnackbar("本机数据未能全部清除，请重试");
+                return;
+            }
+            // 不复用清除前的 ViewModel 或 Fragment 保存状态。
+            startActivity(new Intent(requireContext(), MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        });
 
-        prefs = requireContext().getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE);
-        secureStorage = new SecureStorage(requireContext());
-        loadPreferences();
-        updateUI();
-
-        if (getActivity() instanceof MainActivity) {
-            MainActivity activity = (MainActivity) getActivity();
-            activity.onApiKeyChanged(Constants.DEFAULT_API_KEY);
-            activity.onTtsSettingChanged(Constants.DEFAULT_TTS);
-            activity.onPrivacyModeChanged();
-            activity.onEmotionCalibrationChanged("");
-        }
-        showSnackbar("本机数据已清除");
     }
 
     private void requestNotificationPermissionIfNeeded() {
@@ -569,15 +592,36 @@ public class SettingsFragment extends Fragment {
 
     private void showSnackbar(String msg) {
         View v = getView();
-        if (v != null) Snackbar.make(v, msg, Snackbar.LENGTH_SHORT).show();
+        if (v == null) return;
+        Snackbar snackbar = Snackbar.make(v, msg, Snackbar.LENGTH_SHORT)
+                .setTextColor(requireContext().getColor(R.color.tide_on_cta));
+        View nav = requireActivity().findViewById(R.id.bottomNav);
+        if (nav != null && nav.isShown()) snackbar.setAnchorView(nav);
+        snackbar.show();
     }
 
     public String getEmergencyContact() {
         return emergencyContact;
     }
 
-    public String getApiKey() {
-        return deepseekApiKey;
+    private void replaceKey(String value) {
+        ((MainActivity) requireActivity()).stopAiPresentation();
+        if (!ai.replace(value)) {
+            updateUI();
+            showSnackbar(value.isEmpty() ? "密钥清除失败，本次运行已停止 AI 外发，请重试"
+                    : "密钥安全存储失败，配置未更改，请重试");
+            return;
+        }
+        updateUI();
+        showSnackbar(value.isEmpty() ? "已清除密钥，当前为本地模式" : "已保存，请单独开启 AI 授权");
+    }
+
+    private void saveConsent(boolean enabled) {
+        if (!enabled) ((MainActivity) requireActivity()).stopAiPresentation();
+        if (!ai.authorize(enabled)) {
+            showSnackbar(enabled ? "授权保存失败，请重试" : "撤回保存失败，本次运行已停止 AI 外发，请重试");
+        }
+        updateUI();
     }
 
     public boolean isTtsEnabled() {

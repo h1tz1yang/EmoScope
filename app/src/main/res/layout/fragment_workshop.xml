@@ -1,761 +1,383 @@
-<?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_workshop_canvas">
-
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:clipToPadding="true"
-        android:paddingStart="@dimen/page_horizontal_padding"
-        android:paddingTop="@dimen/page_top_padding"
-        android:paddingEnd="@dimen/page_horizontal_padding"
-        android:paddingBottom="@dimen/page_bottom_safe_padding"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="124dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="0"
-                        android:text="照顾自己"
-                        android:textColor="@color/glass_ink"
-                        android:textSize="30sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:letterSpacing="0"
-                        android:text="写下来，慢下来，然后再继续。"
-                        android:textColor="@color/glass_ink_soft"
-                        android:textSize="15sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="top|end"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginEnd="18dp"
-                    android:text="✦"
-                    android:textColor="@color/glass_violet"
-                    android:textSize="24sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center|end"
-                    android:layout_marginEnd="4dp"
-                    android:text="✧"
-                    android:textColor="@color/glass_violet"
-                    android:textSize="30sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cvLevel"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/growth_level_card_height"
-                app:cardBackgroundColor="@android:color/transparent"
-                app:cardElevation="0dp"
-                app:shapeAppearance="?attr/shapeAppearanceLargeComponent"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/bg_workshop_level_card"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="20dp">
-
-                    <FrameLayout
-                        android:layout_width="92dp"
-                        android:layout_height="92dp">
-
-                        <TextView
-                            android:id="@+id/tvLevelBadge"
-                            android:layout_width="82dp"
-                            android:layout_height="82dp"
-                            android:layout_gravity="center"
-                            android:background="@drawable/bg_workshop_badge"
-                            android:gravity="center"
-                            android:text="Lv1"
-                            android:textColor="@color/glass_violet"
-                            android:textSize="28sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="bottom|center_horizontal"
-                            android:text="✦"
-                            android:textColor="@color/glass_violet"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
-                    </FrameLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="18dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvLevelName"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:letterSpacing="0"
-                            android:text="情绪观察者"
-                            android:textColor="@color/glass_ink"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvLevelProgress"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:letterSpacing="0"
-                            android:text="3/5 条记录 · 升级还需 2 条"
-                            android:textColor="@color/glass_ink_soft"
-                            android:textSize="15sp" />
-
-                        <FrameLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="8dp"
-                            android:layout_marginTop="16dp"
-                            android:background="@drawable/bg_workshop_progress_track">
-
-                            <View
-                                android:id="@+id/levelProgressFill"
-                                android:layout_width="42dp"
-                                android:layout_height="match_parent"
-                                android:background="@drawable/bg_workshop_progress_fill" />
-                        </FrameLayout>
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cvAiInsight"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/section_spacing"
-                app:cardBackgroundColor="@android:color/transparent"
-                app:cardElevation="0dp"
-                app:shapeAppearance="?attr/shapeAppearanceLargeComponent"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_workshop_panel"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-
-                    <LinearLayout
-                        android:id="@+id/llInsightMetrics"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvInsightTitle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:letterSpacing="0"
-                            android:text="今日洞察"
-                            android:textColor="@color/glass_ink"
-                            android:textSize="22sp"
-                            android:textStyle="bold" />
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/btnRefreshInsight"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
-                            android:clickable="true"
-                            android:focusable="true"
-                            app:cardBackgroundColor="@android:color/transparent"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
-
-                            <ImageView
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:background="@drawable/bg_workshop_refresh"
-                                android:contentDescription="刷新洞察"
-                                android:padding="11dp"
-                                android:src="@drawable/ic_refresh"
-                                app:tint="@color/glass_violet" />
-                        </com.google.android.material.card.MaterialCardView>
-                    </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/tvAiInsight"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:letterSpacing="0"
-                        android:lineSpacingExtra="4dp"
-                        android:textColor="@color/glass_ink_soft"
-                        android:textSize="15sp"
-                        android:visibility="gone" />
-
+<?xml version="1.0" ?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"  android:layout_width="match_parent" android:layout_height="match_parent">
+    <androidx.core.widget.NestedScrollView  android:layout_width="match_parent" android:layout_height="match_parent"
+        android:id="@+id/careScroll"
+        android:fillViewport="true"
+        android:scrollbars="none"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="24dp">
+        <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
             <LinearLayout
-                android:id="@+id/llInsightDetails"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                        android:orientation="vertical">
-
-                        <include
-                            layout="@layout/item_workshop_metric"
-                            android:id="@+id/rowInsightSample" />
-
-                        <include
-                            layout="@layout/item_workshop_metric"
-                            android:id="@+id/rowInsightAverage" />
-
-                        <include
-                            layout="@layout/item_workshop_metric"
-                            android:id="@+id/rowInsightPositive" />
-
-                        <include
-                            layout="@layout/item_workshop_metric"
-                            android:id="@+id/rowInsightLow" />
-
-                        <include
-                            layout="@layout/item_workshop_metric"
-                            android:id="@+id/rowInsightHigh" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
                 android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnWriteJournal"
-                    android:layout_width="0dp"
-                    android:layout_height="136dp"
-                    android:layout_marginEnd="7dp"
-                    android:layout_weight="1"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="@android:color/transparent"
-                    app:cardElevation="0dp"
-                    app:shapeAppearance="?attr/shapeAppearanceLargeComponent"
-                    app:strokeWidth="0dp">
-
-                    <FrameLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@drawable/bg_workshop_action_journal"
-                        android:padding="14dp">
-
-                        <ImageView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:contentDescription="@null"
-                            android:padding="10dp"
-                            android:src="@drawable/ic_workshop_journal"
-                            app:tint="@color/glass_peach" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="52dp"
-                            android:layout_marginEnd="10dp"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:letterSpacing="0"
-                                android:text="日记"
-                                android:textColor="@color/glass_ink"
-                                android:textSize="19sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvJournalPreview"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:ellipsize="end"
-                                android:lineSpacingExtra="2dp"
-                                android:maxLines="2"
-                                android:text="记录心情\n梳理思绪"
-                                android:textColor="@color/glass_ink_soft"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:layout_gravity="top|end"
-                            android:layout_marginTop="4dp"
-                            android:background="@drawable/bg_workshop_arrow_orange"
-                            android:contentDescription="@null"
-                            android:padding="8dp"
-                            android:src="@drawable/ic_arrow_right"
-                            app:tint="@color/glass_peach" />
-                    </FrameLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnEditGratitude"
-                    android:layout_width="0dp"
-                    android:layout_height="136dp"
-                    android:layout_marginStart="7dp"
-                    android:layout_weight="1"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="@android:color/transparent"
-                    app:cardElevation="0dp"
-                    app:shapeAppearance="?attr/shapeAppearanceLargeComponent"
-                    app:strokeWidth="0dp">
-
-                    <FrameLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@drawable/bg_workshop_action_gratitude"
-                        android:padding="14dp">
-
-                        <ImageView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:contentDescription="@null"
-                            android:padding="10dp"
-                            android:src="@drawable/ic_workshop_gratitude"
-                            app:tint="@color/glass_mint" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="52dp"
-                            android:layout_marginEnd="10dp"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:letterSpacing="0"
-                                android:text="感恩"
-                                android:textColor="@color/glass_ink"
-                                android:textSize="19sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvGratitudeContent"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:ellipsize="end"
-                                android:lineSpacingExtra="2dp"
-                                android:maxLines="2"
-                                android:text="发现美好\n积累幸福"
-                                android:textColor="@color/glass_ink_soft"
-                                android:textSize="13sp" />
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:layout_gravity="top|end"
-                            android:layout_marginTop="4dp"
-                            android:background="@drawable/bg_workshop_arrow_green"
-                            android:contentDescription="@null"
-                            android:padding="8dp"
-                            android:src="@drawable/ic_arrow_right"
-                            app:tint="@color/glass_mint" />
-                    </FrameLayout>
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="210dp"
-                android:layout_marginTop="18dp"
-                app:cardBackgroundColor="@android:color/transparent"
-                app:cardElevation="0dp"
-                app:shapeAppearance="?attr/shapeAppearanceLargeComponent"
-                app:strokeWidth="0dp">
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/bg_workshop_breath_card"
-                    android:padding="18dp">
-
+                android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp">
+                <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
                     <TextView
-                        android:layout_width="118dp"
-                        android:layout_height="118dp"
-                        android:layout_gravity="top|end"
-                        android:layout_marginTop="18dp"
-                        android:layout_marginEnd="4dp"
-                        android:alpha="0.14"
-                        android:gravity="center"
-                        android:importantForAccessibility="no"
-                        android:text="☽"
-                        android:textColor="@color/glass_violet"
-                        android:textSize="78sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical">
-
+                        android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:textColor="@color/glass_ink"
+                        android:textSize="32sp"
+                        android:fontFeatureSettings="tnum"
+                        android:text="@string/tidal_care"
+                        android:textStyle="bold"/>
+                </LinearLayout>
+                <ImageView android:layout_width="48dp" android:layout_height="48dp"
+                    android:id="@+id/avatarCare"
+                    android:background="@drawable/tide_pill"
+                    android:padding="12dp"
+                    android:src="@drawable/tide_avatar"
+                    app:tint="@color/glass_ink"
+                    android:contentDescription="@string/tidal_settings"/>
+            </LinearLayout>
+            <LinearLayout
+                android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/tide_breath"
+                android:padding="16dp">
+                <LinearLayout
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1">
                         <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:letterSpacing="0"
-                            android:text="正念呼吸"
+                            android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:textColor="@color/glass_ink"
                             android:textSize="24sp"
-                            android:textStyle="bold" />
-
+                            android:fontFeatureSettings="tnum"
+                            android:text="@string/tidal_breathe"
+                            android:textStyle="bold"/>
                         <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:letterSpacing="0"
-                            android:text="花几分钟，回到当下，安定身心。"
+                            android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
                             android:textColor="@color/glass_ink_soft"
-                            android:textSize="15sp" />
-
-                        <Space
-                            android:layout_width="match_parent"
-                            android:layout_height="0dp"
-                            android:layout_weight="1" />
-
+                            android:textSize="14sp"
+                            android:fontFeatureSettings="tnum"
+                            android:paddingTop="6dp"
+                            android:text="@string/tidal_breath_hint"/>
+                    </LinearLayout>
+                    <com.example.emoscope.MoodOrbView android:layout_width="92dp" android:layout_height="92dp" android:importantForAccessibility="no"/>
+                </LinearLayout>
+                <LinearLayout
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+                    <com.google.android.material.card.MaterialCardView
+                        app:cardBackgroundColor="@color/tide_card"
+                        app:cardCornerRadius="22dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="@color/glass_stroke" android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:id="@+id/btnMeditate3" android:layout_weight="1" android:layout_margin="3dp">
+                        <TextView
+                            android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/glass_violet"
+                            android:textSize="15sp"
+                            android:fontFeatureSettings="tnum"
+                            android:gravity="center"
+                            android:minHeight="48dp"
+                            android:text="@string/tidal_three"
+                            android:textStyle="bold"/>
+                    </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.card.MaterialCardView
+                        app:cardBackgroundColor="@color/tide_card"
+                        app:cardCornerRadius="22dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="@color/glass_stroke" android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:id="@+id/btnMeditate5" android:layout_weight="1" android:layout_margin="3dp">
+                        <TextView
+                            android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/glass_violet"
+                            android:textSize="15sp"
+                            android:fontFeatureSettings="tnum"
+                            android:gravity="center"
+                            android:minHeight="48dp"
+                            android:text="@string/tidal_five"
+                            android:textStyle="bold"/>
+                    </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.card.MaterialCardView
+                        app:cardBackgroundColor="@color/tide_card"
+                        app:cardCornerRadius="22dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="@color/glass_stroke" android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:id="@+id/btnMeditate10" android:layout_weight="1" android:layout_margin="3dp">
+                        <TextView
+                            android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/glass_violet"
+                            android:textSize="15sp"
+                            android:fontFeatureSettings="tnum"
+                            android:gravity="center"
+                            android:minHeight="48dp"
+                            android:text="@string/tidal_ten"
+                            android:textStyle="bold"/>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+            </LinearLayout>
+            <com.example.emoscope.EqualHeightRow
+                android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+                <com.google.android.material.card.MaterialCardView
+                    app:cardBackgroundColor="@color/tide_card"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/glass_stroke" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:id="@+id/btnWriteJournal" android:layout_weight="1">
+                    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
+                        <ImageView android:layout_width="32dp" android:layout_height="32dp"
+                            android:padding="4dp"
+                            android:src="@drawable/tide_quick"
+                            app:tint="@color/glass_ink"
+                            android:importantForAccessibility="no"/>
+                        <TextView
+                            android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/glass_ink"
+                            android:textSize="18sp"
+                            android:fontFeatureSettings="tnum"
+                            android:paddingTop="8dp"
+                            android:text="@string/tidal_journal"
+                            android:textStyle="bold"/>
+                        <TextView
+                            android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:id="@+id/tvJournalPreview"
+                            android:maxLines="3"
+                            android:ellipsize="end"
+                            android:textColor="@color/glass_ink_soft"
+                            android:textSize="14sp"
+                            android:fontFeatureSettings="tnum"
+                            android:paddingTop="6dp"
+                            android:lineSpacingExtra="3dp"
+                            android:text="@string/tidal_write"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <Space android:layout_width="12dp" android:layout_height="1dp"/>
+                <com.google.android.material.card.MaterialCardView
+                    app:cardBackgroundColor="@color/tide_card"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/glass_stroke" android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:id="@+id/btnEditGratitude" android:layout_weight="1">
+                    <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
+                        <ImageView android:layout_width="32dp" android:layout_height="32dp"
+                            android:padding="4dp"
+                            android:src="@drawable/tide_care"
+                            app:tint="@color/glass_ink"
+                            android:importantForAccessibility="no"/>
+                        <TextView
+                            android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/glass_ink"
+                            android:textSize="18sp"
+                            android:fontFeatureSettings="tnum"
+                            android:paddingTop="8dp"
+                            android:text="@string/tidal_thanks"
+                            android:textStyle="bold"/>
+                        <TextView
+                            android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:id="@+id/tvGratitudeContent"
+                            android:maxLines="3"
+                            android:ellipsize="end"
+                            android:textColor="@color/glass_ink_soft"
+                            android:textSize="14sp"
+                            android:fontFeatureSettings="tnum"
+                            android:paddingTop="6dp"
+                            android:lineSpacingExtra="3dp"
+                            android:text="@string/tidal_notice"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </com.example.emoscope.EqualHeightRow>
+            <com.google.android.material.card.MaterialCardView
+                app:cardBackgroundColor="@color/tide_card"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/glass_stroke" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:id="@+id/cvLevel" android:layout_marginTop="10dp">
+                <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
+                    <LinearLayout
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+                        <TextView
+                            android:includeFontPadding="false" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:textColor="@color/glass_ink"
+                            android:textSize="20sp"
+                            android:fontFeatureSettings="tnum"
+                            android:text="@string/tidal_growth"
+                            android:textStyle="bold"/>
+                        <TextView
+                            android:includeFontPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:id="@+id/tvBadgeSummary"
+                            android:textColor="@color/glass_ink_soft"
+                            android:textSize="14sp"
+                            android:fontFeatureSettings="tnum"/>
+                    </LinearLayout>
+                    <LinearLayout
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+                        <FrameLayout android:layout_width="76dp" android:layout_height="76dp">
+                            <com.google.android.material.progressindicator.CircularProgressIndicator android:layout_width="76dp" android:layout_height="76dp"
+                                android:id="@+id/levelRing"
+                                android:max="100"
+                                app:indicatorSize="72dp"
+                                app:trackThickness="6dp"
+                                app:trackCornerRadius="3dp"
+                                app:indicatorColor="@color/glass_violet"
+                                app:trackColor="@color/glass_stroke"/>
+                            <TextView
+                                android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="match_parent"
+                                android:id="@+id/tvLevelBadge"
+                                android:textColor="@color/glass_ink"
+                                android:textSize="15sp"
+                                android:fontFeatureSettings="tnum"
+                                android:gravity="center"
+                                android:textStyle="bold"/>
+                        </FrameLayout>
                         <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="50dp"
-                            android:baselineAligned="false"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.card.MaterialCardView
-                                android:id="@+id/btnMeditate3"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_marginEnd="6dp"
-                                android:layout_weight="1"
-                                android:clickable="true"
-                                android:focusable="true"
-                                app:cardBackgroundColor="@android:color/transparent"
-                                app:cardElevation="0dp"
-                                app:strokeWidth="0dp">
-
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="match_parent"
-                                    android:background="@drawable/bg_workshop_duration_blue"
-                                    android:gravity="center"
-                                    android:letterSpacing="0"
-                                    android:text="◔  3 分钟"
-                                    android:textColor="@color/glass_ink"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-                            </com.google.android.material.card.MaterialCardView>
-
-                            <com.google.android.material.card.MaterialCardView
-                                android:id="@+id/btnMeditate5"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_marginHorizontal="6dp"
-                                android:layout_weight="1"
-                                android:clickable="true"
-                                android:focusable="true"
-                                app:cardBackgroundColor="@android:color/transparent"
-                                app:cardElevation="0dp"
-                                app:strokeWidth="0dp">
-
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="match_parent"
-                                    android:background="@drawable/bg_workshop_duration_purple"
-                                    android:gravity="center"
-                                    android:letterSpacing="0"
-                                    android:text="◔  5 分钟"
-                                    android:textColor="@color/glass_ink"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-                            </com.google.android.material.card.MaterialCardView>
-
-                            <com.google.android.material.card.MaterialCardView
-                                android:id="@+id/btnMeditate10"
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_marginStart="6dp"
-                                android:layout_weight="1"
-                                android:clickable="true"
-                                android:focusable="true"
-                                app:cardBackgroundColor="@android:color/transparent"
-                                app:cardElevation="0dp"
-                                app:strokeWidth="0dp">
-
-                                <TextView
-                                    android:layout_width="match_parent"
-                                    android:layout_height="match_parent"
-                                    android:background="@drawable/bg_workshop_duration_mint"
-                                    android:gravity="center"
-                                    android:letterSpacing="0"
-                                    android:text="◔  10 分钟"
-                                    android:textColor="@color/glass_ink"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-                            </com.google.android.material.card.MaterialCardView>
+                            android:orientation="vertical" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="0dp">
+                            <TextView
+                                android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:id="@+id/tvLevelName"
+                                android:textColor="@color/glass_ink"
+                                android:textSize="17sp"
+                                android:fontFeatureSettings="tnum"
+                                android:textStyle="bold"/>
+                            <TextView
+                                android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:id="@+id/tvLevelProgress"
+                                android:textColor="@color/glass_ink_soft"
+                                android:textSize="13sp"
+                                android:fontFeatureSettings="tnum"
+                                android:paddingTop="4dp"/>
                         </LinearLayout>
                     </LinearLayout>
-                </FrameLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cvWeeklyReport"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:minHeight="@dimen/growth_weekly_card_min_height"
-                app:cardBackgroundColor="@android:color/transparent"
-                app:cardElevation="0dp"
-                app:shapeAppearance="?attr/shapeAppearanceLargeComponent"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_workshop_panel"
-                    android:orientation="vertical"
-                    android:padding="18dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="0"
-                        android:text="本周回顾"
-                        android:textColor="@color/glass_ink"
-                        android:textSize="24sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvReportHint"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:letterSpacing="0"
-                        android:text="生成一份温和的周报，看看最近发生了什么。"
-                        android:textColor="@color/glass_ink_soft"
-                        android:textSize="15sp" />
-
+                    <LinearLayout
+                        android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:id="@+id/llBadges" android:layout_marginTop="10dp"/>
                     <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/btnGenerateReport"
-                        android:layout_width="match_parent"
-                        android:layout_height="42dp"
-                        android:layout_marginTop="14dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        app:cardBackgroundColor="@android:color/transparent"
+                        app:cardBackgroundColor="@color/tide_card"
+                        app:cardCornerRadius="22dp"
                         app:cardElevation="0dp"
-                        app:strokeWidth="0dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:background="@drawable/bg_workshop_primary_button"
-                            android:gravity="center"
-                            android:letterSpacing="0"
-                            android:text="生成周报"
-                            android:textColor="@android:color/white"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
+                        app:strokeWidth="1dp"
+                        app:strokeColor="@color/glass_stroke" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:id="@+id/cvWeeklyReport" android:layout_marginTop="10dp">
+                        <LinearLayout
+                            android:baselineAligned="false"
+                            android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+                            <TextView
+                                android:includeFontPadding="false" android:layout_width="0dp" android:layout_height="wrap_content"
+                                android:id="@+id/tvReportHint" android:layout_weight="1"
+                                android:textColor="@color/glass_ink_soft"
+                                android:textSize="14sp"
+                                android:fontFeatureSettings="tnum"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="0dp"
+                                android:text="@string/tidal_review"/>
+                            <com.google.android.material.card.MaterialCardView
+                                app:cardBackgroundColor="@color/tide_card"
+                                app:cardCornerRadius="22dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="1dp"
+                                app:strokeColor="@color/glass_stroke" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                android:id="@+id/btnGenerateReport">
+                                <TextView
+                                    android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                                    android:textColor="@color/glass_violet"
+                                    android:textSize="15sp"
+                                    android:fontFeatureSettings="tnum"
+                                    android:gravity="center"
+                                    android:minHeight="48dp"
+                                    android:paddingHorizontal="16dp"
+                                    android:text="@string/tidal_report"
+                                    android:textStyle="bold"/>
+                            </com.google.android.material.card.MaterialCardView>
+                        </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_workshop_quote_card"
-                android:minHeight="@dimen/growth_quote_card_min_height"
-                android:padding="18dp">
-
-                <TextView
-                    android:id="@+id/tvBadgeSummary"
-                    android:layout_width="58dp"
-                    android:layout_height="28dp"
-                    android:background="@drawable/bg_workshop_quote_index"
-                    android:gravity="center"
-                    android:letterSpacing="0"
-                    android:text="1 / 12"
-                    android:textColor="@color/glass_ink"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_vertical"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:letterSpacing="0"
-                        android:text="今天也允许自己慢一点。"
-                        android:textColor="@color/glass_ink"
-                        android:textSize="23sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:letterSpacing="0"
-                        android:text="慢下来，你会看见更多风景。"
-                        android:textColor="@color/glass_ink_soft"
-                        android:textSize="15sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:gravity="center"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:background="@drawable/dot_primary" />
-
-                    <TextView
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:layout_marginStart="10dp"
-                        android:background="@drawable/dot_section" />
-
-                    <TextView
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:layout_marginStart="10dp"
-                        android:background="@drawable/dot_section" />
-                </LinearLayout>
-            </FrameLayout>
-
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/btnOpenFaceCamera"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:minHeight="@dimen/growth_face_card_min_height"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardBackgroundColor="@android:color/transparent"
+                app:cardBackgroundColor="@color/tide_card"
+                app:cardCornerRadius="22dp"
                 app:cardElevation="0dp"
-                app:shapeAppearance="?attr/shapeAppearanceLargeComponent"
-                app:strokeWidth="0dp">
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_workshop_panel"
-                    android:minHeight="@dimen/growth_face_card_min_height"
-                    android:padding="18dp">
-
-                    <ImageView
-                        android:layout_width="96dp"
-                        android:layout_height="96dp"
-                        android:layout_gravity="center_vertical|end"
-                        android:alpha="0.14"
-                        android:contentDescription="@null"
-                        android:importantForAccessibility="no"
-                        android:padding="20dp"
-                        android:src="@drawable/ic_face_scan"
-                        app:tint="@color/glass_violet" />
-
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/glass_stroke" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:id="@+id/cvAiInsight" android:layout_marginTop="10dp">
+                <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="16dp">
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="80dp"
-                        android:orientation="vertical">
-
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
                         <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:letterSpacing="0"
-                            android:text="面容分析"
+                            android:includeFontPadding="false" android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:id="@+id/tvInsightTitle" android:layout_weight="1"
                             android:textColor="@color/glass_ink"
-                            android:textSize="24sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:letterSpacing="0"
-                            android:text="看看此刻状态，获得更细致的情绪反馈。"
-                            android:textColor="@color/glass_ink_soft"
-                            android:textSize="15sp" />
-
-                        <TextView
-                            android:layout_width="210dp"
-                            android:layout_height="38dp"
-                            android:layout_marginTop="14dp"
-                            android:background="@drawable/bg_workshop_outline_button"
-                            android:gravity="center"
-                            android:letterSpacing="0"
-                            android:text="⌗  打开面容分析"
-                            android:textColor="@color/glass_violet"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            android:textSize="20sp"
+                            android:fontFeatureSettings="tnum"
+                            android:text="@string/tidal_insight"
+                            android:textStyle="bold"/>
+                        <com.google.android.material.card.MaterialCardView
+                            app:cardBackgroundColor="@color/tide_card"
+                            app:cardCornerRadius="22dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="@color/glass_stroke" android:layout_width="68dp" android:layout_height="wrap_content"
+                            android:id="@+id/btnRefreshInsight">
+                            <TextView
+                                android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:textColor="@color/glass_violet"
+                                android:textSize="14sp"
+                                android:fontFeatureSettings="tnum"
+                                android:gravity="center"
+                                android:minHeight="48dp"
+                                android:text="@string/tidal_refresh"/>
+                        </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
-                </FrameLayout>
+                    <TextView
+                        android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:id="@+id/tvAiInsight"
+                        android:textColor="@color/glass_ink_soft"
+                        android:textSize="15sp"
+                        android:fontFeatureSettings="tnum"
+                        android:lineSpacingExtra="5dp"/>
+                    <LinearLayout
+                        android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:id="@+id/llInsightDetails">
+                        <include android:id="@+id/rowInsightSample" layout="@layout/item_workshop_metric"/>
+                        <include android:id="@+id/rowInsightAverage" layout="@layout/item_workshop_metric"/>
+                        <include android:id="@+id/rowInsightPositive" layout="@layout/item_workshop_metric"/>
+                        <include android:id="@+id/rowInsightLow" layout="@layout/item_workshop_metric"/>
+                        <include android:id="@+id/rowInsightHigh" layout="@layout/item_workshop_metric"/>
+                    </LinearLayout>
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
+            <TextView
+                android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:id="@+id/btnOpenFaceCamera"
+                android:background="@drawable/tide_pill"
+                android:textColor="@color/glass_ink"
+                android:textSize="15sp"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:minHeight="48dp" android:layout_marginTop="10dp"
+                android:text="@string/tidal_face"/>
             <LinearLayout
-                android:id="@+id/llBadges"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginTop="18dp" />
+                android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:id="@+id/careSos"
+                android:background="@drawable/tide_card"
+                android:padding="16dp" android:layout_marginTop="10dp">
+                <TextView
+                    android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textColor="@color/glass_ink"
+                    android:textSize="17sp"
+                    android:fontFeatureSettings="tnum"
+                    android:text="@string/tidal_sos"
+                    android:textStyle="bold"/>
+                <TextView
+                    android:includeFontPadding="false" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textColor="@color/glass_ink_soft"
+                    android:textSize="14sp"
+                    android:fontFeatureSettings="tnum"
+                    android:text="@string/tidal_safe"/>
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
-    <com.example.emoscope.ConfettiView
+    <com.example.emoscope.ConfettiView android:layout_width="match_parent" android:layout_height="match_parent"
         android:id="@+id/confettiView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone" />
+        android:visibility="gone"/>
 </FrameLayout>

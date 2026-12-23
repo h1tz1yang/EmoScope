@@ -1,5 +1,6 @@
 package com.example.emoscope;
 
+import java.util.Locale;
 import android.util.Log;
 
 import java.util.Arrays;
@@ -125,7 +126,7 @@ public final class RppgAnalyzer {
             latestBpm = -1f;
             latestConfidence = latestSignalQuality * 0.2f;
             return new RppgResult(-1f, -1f, -1f, latestConfidence, latestSignalQuality,
-                    "信号异常（" + String.format("%.0f", bpm) + " BPM超出正常范围），请重新尝试");
+                    "信号异常（" + String.format(Locale.getDefault(), "%.0f", bpm) + " BPM超出正常范围），请重新尝试");
         }
 
         latestBpm = bpm;
@@ -235,10 +236,9 @@ public final class RppgAnalyzer {
     /** 自相关求主导周期（秒） */
     private float autocorrelationPeak(float[] signal, float sampleRate) {
         int n = signal.length;
-        int minLag = (int) (sampleRate / HR_MAX);  // 最快心率对应最小滞后
-        int maxLag = (int) (sampleRate / HR_MIN);  // 最慢心率对应最大滞后
+        int minLag = Math.max(1, (int) (sampleRate * 60f / HR_MAX));  // 最快心率对应最小滞后
+        int maxLag = Math.max(minLag + 1, (int) (sampleRate * 60f / HR_MIN));  // 最慢心率对应最大滞后
         if (maxLag >= n - 1) maxLag = n - 2;
-        if (minLag < 1) minLag = 1;
         if (minLag >= maxLag) return -1f;
 
         float bestCorr = -Float.MAX_VALUE;
@@ -270,7 +270,7 @@ public final class RppgAnalyzer {
         float threshold = 0.3f * stddev(signal, 0);
         if (threshold < 0.1f) threshold = 0.1f;
 
-        int minSamplesBetweenPeaks = (int) (sampleRate / HR_MAX);
+        int minSamplesBetweenPeaks = Math.max(1, (int) (sampleRate * 60f / HR_MAX));
         float[] peaks = new float[n / 2]; // 预分配
         int peakCount = 0;
         int lastPeak = -minSamplesBetweenPeaks;
@@ -435,11 +435,27 @@ public final class RppgAnalyzer {
         public boolean hasHrv() { return sdnn > 0 && rmssd > 0; }
 
         public String bpmText() {
-            return hasBpm() ? String.format("%.0f", bpm) : "--";
+            return hasBpm() ? String.format(Locale.getDefault(), "%.0f", bpm) : "--";
         }
 
         public String confidenceText() {
-            return String.format("%.0f%%", confidence * 100);
+            return String.format(Locale.getDefault(), "%.0f%%", confidence * 100);
+        }
+
+        public String hrvText() {
+            if (!hasHrv()) {
+                return "HRV 采集中";
+            }
+            return String.format(Locale.getDefault(), "SDNN %.0f ms，RMSSD %.0f ms", sdnn, rmssd);
+        }
+
+        public String summaryText() {
+            if (!hasBpm()) {
+                return hint != null ? hint : "生理趋势采集中";
+            }
+            return "心率 " + bpmText() + " BPM，" + hrvText()
+                    + "，置信度 " + confidenceText()
+                    + "（实验性非医疗测量）";
         }
     }
 }

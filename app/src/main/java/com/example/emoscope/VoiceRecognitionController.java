@@ -63,9 +63,7 @@ public class VoiceRecognitionController {
     }
 
     public void start() {
-        if (listening) {
-            return;
-        }
+        // A previous stopListening() may still be waiting for its final callback.
         stop();
 
         listening = true;
@@ -104,17 +102,34 @@ public class VoiceRecognitionController {
         deliverMatches(data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS));
     }
 
+    public boolean isUsingIntentFallback() { return usingIntentFallback; }
+
+    public void finish() {
+        if (!listening || usingIntentFallback) return;
+        if (speechRecognizer == null) {
+            stop();
+            callback.onNoSpeech();
+            return;
+        }
+        try {
+            speechRecognizer.stopListening();
+            if (listening) mainHandler.postDelayed(this::finishWithoutSpeech, 8000);
+        } catch (RuntimeException error) {
+            finishWithoutSpeech();
+        }
+    }
+
     public void stop() {
+        mainHandler.removeCallbacksAndMessages(null);
         listening = false;
         usingIntentFallback = false;
         if (speechRecognizer != null) {
             try {
                 speechRecognizer.cancel();
-                speechRecognizer.destroy();
             } catch (RuntimeException ignored) {
                 // 系统语音服务异常不应影响主流程。
             } finally {
-                speechRecognizer = null;
+                destroyRecognizerAfterResult();
             }
         }
     }
@@ -145,7 +160,8 @@ public class VoiceRecognitionController {
             }
             try {
                 speechRecognizer = SpeechRecognizer.createSpeechRecognizer(context);
-                speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                SpeechRecognizer current = speechRecognizer;
+                current.setRecognitionListener(new RecognitionListener() {
                     @Override public void onReadyForSpeech(Bundle params) { }
                     @Override public void onBeginningOfSpeech() { }
                     @Override public void onRmsChanged(float rmsdB) { }
@@ -156,11 +172,12 @@ public class VoiceRecognitionController {
 
                     @Override
                     public void onError(int error) {
-                        finishWithoutSpeech();
+                        if (current == speechRecognizer && listening) finishWithoutSpeech();
                     }
 
                     @Override
                     public void onResults(Bundle results) {
+                        if (current != speechRecognizer || !listening) return;
                         ArrayList<String> matches = results == null ? null
                                 : results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                         deliverMatches(matches);
@@ -168,8 +185,7 @@ public class VoiceRecognitionController {
                 });
                 speechRecognizer.startListening(createRecognizerIntent());
             } catch (RuntimeException e) {
-                listening = false;
-                callback.onNoSpeech();
+                finishWithoutSpeech();
             }
         });
     }
@@ -190,6 +206,7 @@ public class VoiceRecognitionController {
     private void deliverMatches(ArrayList<String> matches) {
         listening = false;
         usingIntentFallback = false;
+        mainHandler.removeCallbacksAndMessages(null);
         destroyRecognizerAfterResult();
 
         if (matches != null && !matches.isEmpty()) {
@@ -209,6 +226,7 @@ public class VoiceRecognitionController {
     private void finishWithoutSpeech() {
         listening = false;
         usingIntentFallback = false;
+        mainHandler.removeCallbacksAndMessages(null);
         destroyRecognizerAfterResult();
         callback.onNoSpeech();
     }

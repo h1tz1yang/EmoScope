@@ -5,6 +5,18 @@ package com.example.emoscope;
  */
 public final class MainNavigationPolicy {
 
+    static boolean canNavigate(boolean saved, boolean finishing, boolean destroyed) {
+        return !saved && !finishing && !destroyed;
+    }
+
+    static int restoredIndex(int index, boolean privacy) {
+        return privacy || index < 0 || index > 3 ? 0 : index;
+    }
+
+    static int returnTab(int index, boolean privacy) {
+        return index == 3 ? 0 : restoredIndex(index, privacy);
+    }
+
     public enum Destination {
         HOME,
         GROWTH,

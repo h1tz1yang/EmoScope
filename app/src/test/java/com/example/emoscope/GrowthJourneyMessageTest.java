@@ -13,7 +13,7 @@ public class GrowthJourneyMessageTest {
 
         assertEquals("开始", message.badge);
         assertEquals("从一次记录开始", message.title);
-        assertEquals("不是打卡任务，是留给自己的片刻空间", message.progress);
+        assertEquals("想记的时候，写几句就好", message.progress);
     }
 
     @Test
@@ -23,7 +23,13 @@ public class GrowthJourneyMessageTest {
 
         assertEquals("Lv1", message.badge);
         assertEquals("情绪观察者", message.title);
-        assertEquals("3/5 条记录 · 升级还需 2 条", message.progress);
+        assertEquals("已记录 3/5 条，再记 2 条升级", message.progress);
+    }
+
+    @Test
+    public void showsTotalAtHighestLevel() {
+        assertEquals("已记录 100 条，已达最高等级",
+                GrowthJourneyMessage.forRecords(100, 4, "最高等级", 100, 0).progress);
     }
 
     @Test

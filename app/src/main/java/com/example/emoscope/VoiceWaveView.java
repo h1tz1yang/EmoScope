@@ -47,14 +47,16 @@ public class VoiceWaveView extends View {
         isAnimating = true;
         setVisibility(VISIBLE);
         animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(Long.MAX_VALUE);
+        animator.setDuration(360);
+        animator.setRepeatCount(ValueAnimator.INFINITE);
+        animator.setRepeatMode(ValueAnimator.RESTART);
         animator.setInterpolator(new LinearInterpolator());
         animator.addUpdateListener(a -> {
             for (int i = 0; i < 5; i++) {
-                if (Math.abs(barHeights[i] - targetHeights[i]) < 0.02f) {
+                if (Math.abs(barHeights[i] - targetHeights[i]) < 0.04f) {
                     targetHeights[i] = 0.2f + random.nextFloat() * 0.8f;
                 }
-                barHeights[i] += (targetHeights[i] - barHeights[i]) * 0.15f;
+                barHeights[i] += (targetHeights[i] - barHeights[i]) * 0.28f;
             }
             invalidate();
         });

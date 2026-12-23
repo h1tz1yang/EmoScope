@@ -1,5 +1,6 @@
 package com.example.emoscope;
 
+import java.util.Locale;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
@@ -45,8 +46,8 @@ public final class AiMemoryEngine {
         public String toString() {
             StringBuilder sb = new StringBuilder();
             sb.append("分析样本：最近 30 天，共 ").append(totalRecords).append(" 条记录\n");
-            sb.append("近期概况：").append(String.format("%.0f", avgScore)).append(" / 100\n");
-            sb.append("积极占比：").append(String.format("%.0f", positivityRatio)).append("%\n");
+            sb.append("近期概况：").append(String.format(Locale.getDefault(), "%.0f", avgScore)).append(" / 100\n");
+            sb.append("积极占比：").append(String.format(Locale.getDefault(), "%.0f", positivityRatio)).append("%\n");
 
             if (streakDays > 1) {
                 sb.append("连续打卡：").append(streakDays).append(" 天 🔥\n");
@@ -58,8 +59,8 @@ public final class AiMemoryEngine {
             }
             if (weeklyTrendDesc != null && !weeklyTrendDesc.isEmpty()) {
                 sb.append("周趋势：").append(weeklyTrendDesc)
-                        .append("（上周均 ").append(String.format("%.0f", lastWeekAvg))
-                        .append(" → 本周均 ").append(String.format("%.0f", thisWeekAvg)).append("）\n\n");
+                        .append("（上周均 ").append(String.format(Locale.getDefault(), "%.0f", lastWeekAvg))
+                        .append(" → 本周均 ").append(String.format(Locale.getDefault(), "%.0f", thisWeekAvg)).append("）\n\n");
             }
 
             if (!topStressSources.isEmpty()) {
@@ -84,11 +85,11 @@ public final class AiMemoryEngine {
 
             if (!lowestDay.isEmpty()) {
                 sb.append("波动较多记录：").append(lowestDay)
-                        .append("（").append(String.format("%.0f", lowestScore)).append("分）\n");
+                        .append("（").append(String.format(Locale.getDefault(), "%.0f", lowestScore)).append("分）\n");
             }
             if (!highestDay.isEmpty()) {
                 sb.append("较平稳记录：").append(highestDay)
-                        .append("（").append(String.format("%.0f", highestScore)).append("分）\n");
+                        .append("（").append(String.format(Locale.getDefault(), "%.0f", highestScore)).append("分）\n");
             }
 
             return sb.toString();
@@ -182,7 +183,7 @@ public final class AiMemoryEngine {
                 if (detail == null) continue;
 
                 // 匹配关键词
-                String lowerDetail = detail.toLowerCase();
+                String lowerDetail = detail.toLowerCase(Locale.ROOT);
                 for (String kw : STRESS_KEYWORDS) {
                     if (lowerDetail.contains(kw)) {
                         stressCount.put(kw, stressCount.getOrDefault(kw, 0) + 1);
@@ -366,6 +367,8 @@ public final class AiMemoryEngine {
     }
 
     private static float parseMoodScore(String detail, float fallback) {
+        int manual = MoodSpectrumPolicy.manualScore(detail, -1);
+        if (manual >= 0) return manual;
         try {
             // 匹配 FaceAnalyzer 输出的 "情绪名 XX%" 格式（覆盖全部 10 种情绪）
             String emotionNames = String.join("|", EMOTION_WEIGHT_MAP.keySet());

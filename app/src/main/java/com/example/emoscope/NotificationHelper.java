@@ -1,5 +1,6 @@
 package com.example.emoscope;
 
+import java.util.Locale;
 import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -124,7 +125,7 @@ public final class NotificationHelper {
             summary = "本周暂无记录，开始你的第一篇情绪日记吧";
         } else {
             float posRatio = totalRecords > 0 ? (float) posCount / totalRecords * 100 : 0;
-            summary = String.format("本周 %d 条记录 · 积极情绪占 %.0f%%\n%s",
+            summary = String.format(Locale.getDefault(), "本周 %d 条记录，积极情绪占 %.0f%%\n%s",
                     totalRecords, posRatio,
                     posRatio >= 60 ? "保持这份好状态" : "下周会更好，记得照顾自己");
         }

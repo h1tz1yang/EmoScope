@@ -194,8 +194,8 @@ public class FaceAnalyzer {
             String prob2 = EMOTIONS[t2[0]].name + " " + t2[1] + "%";
             String prob3 = EMOTIONS[t3[0]].name + " " + t3[1] + "%";
             String cameraState = prob1 + " | " + prob2 + " | " + prob3;
-            String moodLabel = "情绪指数 " + finalScore + " · " + EMOTIONS[t1[0]].name + "主导";
-            if (calibrationProfile.isEnabled()) moodLabel += " · 已校准";
+            String moodLabel = "参考分 " + finalScore + "，" + EMOTIONS[t1[0]].name + "为主";
+            if (calibrationProfile.isEnabled()) moodLabel += "（已校准）";
             EmotionConfidenceEvaluator.Result confidence =
                     EmotionConfidenceEvaluator.evaluate(percentages, ambientLuminance, true);
 

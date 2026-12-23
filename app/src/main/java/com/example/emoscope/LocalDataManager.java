@@ -20,16 +20,19 @@ public final class LocalDataManager {
 
     private LocalDataManager() {}
 
-    public static void clearAllLocalData(Context context) {
+    public static void clearAllLocalData(Context context, java.util.function.Consumer<Boolean> result) {
+        AppResources resources = AppResources.get(context);
+        if (!resources.ai.clear()) {
+            result.accept(false);
+            return;
+        }
         NotificationHelper.cancelDailyReminder(context);
         NotificationHelper.cancelWeeklySummary(context);
-
-        new EmoDatabaseHelper(context).clearAllRecords();
-        new SecureStorage(context).clear();
-
-        SharedPreferences prefs = context.getSharedPreferences(
-                Constants.PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit().clear().apply();
+        resources.database.execute(() -> {
+            boolean success = resources.helper.clearAllRecords() && context.getSharedPreferences(
+                    Constants.PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit();
+            androidx.core.content.ContextCompat.getMainExecutor(context).execute(() -> result.accept(success));
+        });
     }
 
     /**

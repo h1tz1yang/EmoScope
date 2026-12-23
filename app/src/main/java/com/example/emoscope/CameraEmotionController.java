@@ -47,10 +47,12 @@ public class CameraEmotionController {
     private final Callback callback;
     private final AtomicBoolean faceDetectionInFlight = new AtomicBoolean(false);
 
+    private volatile long generation;
     private ProcessCameraProvider cameraProvider;
     private FaceLandmarker faceLandmarker;
     private int lensFacing = CameraSelector.LENS_FACING_FRONT;
     private long lastFaceDetectionMs = 0;
+    private volatile long lastConfirmedFaceMs = 0;
     private final SignalUpdateGate lightUpdateGate = new SignalUpdateGate(450, 10);
 
     // ── 实验性 rPPG ──
@@ -67,7 +69,7 @@ public class CameraEmotionController {
         this.callback = callback;
     }
 
-    public void setupVisualEngine() {
+    private void setupVisualEngine(long session) {
         try {
             BaseOptions base = BaseOptions.builder()
                     .setModelAssetPath(Constants.FACELANDMARKER_MODEL).build();
@@ -75,22 +77,47 @@ public class CameraEmotionController {
                     FaceLandmarker.FaceLandmarkerOptions.builder()
                             .setBaseOptions(base)
                             .setRunningMode(RunningMode.LIVE_STREAM)
-                            .setResultListener(this::onFaceAnalyzed)
+                            .setResultListener((result, image) -> dispatch(session,
+                                    () -> onFaceAnalyzed(result, image)))
+                            .setErrorListener(error -> dispatch(session,
+                                    () -> faceDetectionInFlight.set(false)))
                             .setNumFaces(1)
                             .setOutputFaceBlendshapes(true)
                             .build();
             faceLandmarker = FaceLandmarker.createFromOptions(context, options);
         } catch (Throwable t) {
             Log.e(Constants.TAG, "FaceLandmarker init failed", t);
-            callback.onCameraError("面部分析模型初始化失败，相机仍可打开但暂不能识别表情");
+            callback.onCameraError("暂时无法加载面容分析模型。请重试，或使用快速记录。");
         }
     }
 
+    private void dispatch(long session, Runnable action) {
+        ContextCompat.getMainExecutor(context).execute(() -> {
+            if (session == generation) action.run();
+        });
+    }
+
     public void startCamera() {
-        ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(context);
+        release();
+        long session = generation;
+        if (!context.getPackageManager().hasSystemFeature(
+                android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
+            callback.onCameraError("设备没有可用相机。你仍可使用快速记录。");
+            return;
+        }
+        setupVisualEngine(session);
+        if (faceLandmarker == null || session != generation) return;
+        ListenableFuture<ProcessCameraProvider> future;
+        try {
+            future = ProcessCameraProvider.getInstance(context);
+        } catch (RuntimeException error) {
+            release();
+            callback.onCameraError("相机暂不可用。请关闭其他占用相机的应用后重试。");
+            return;
+        }
         future.addListener(() -> {
+            if (session != generation) return;
             try {
-                if (cameraProvider != null) cameraProvider.unbindAll();
                 cameraProvider = future.get();
 
                 Preview preview = new Preview.Builder().build();
@@ -100,12 +127,13 @@ public class CameraEmotionController {
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
                         .build();
-                analysis.setAnalyzer(backgroundExecutor, this::analyzeFrame);
+                analysis.setAnalyzer(backgroundExecutor, proxy -> analyzeFrame(proxy, session));
 
                 cameraProvider.bindToLifecycle(lifecycleOwner,
                         new CameraSelector.Builder().requireLensFacing(lensFacing).build(),
                         preview, analysis);
             } catch (Exception e) {
+                release();
                 Log.e(Constants.TAG, "Camera bind failed", e);
                 callback.onCameraError("相机启动失败，请检查权限或确认没有其他应用正在使用相机");
             }
@@ -115,32 +143,42 @@ public class CameraEmotionController {
     public void flipCamera() {
         lensFacing = (lensFacing == CameraSelector.LENS_FACING_FRONT)
                 ? CameraSelector.LENS_FACING_BACK : CameraSelector.LENS_FACING_FRONT;
-        rppgAnalyzer.reset();
         startCamera();
     }
 
-    public void release() {
+    public synchronized void release() {
+        generation++;
         if (cameraProvider != null) cameraProvider.unbindAll();
+        cameraProvider = null;
         if (faceLandmarker != null) faceLandmarker.close();
+        faceLandmarker = null;
+        faceDetectionInFlight.set(false);
+        lastConfirmedFaceMs = lastFaceDetectionMs = 0;
         rppgAnalyzer.reset();
     }
 
-    private void analyzeFrame(androidx.camera.core.ImageProxy proxy) {
+    private synchronized void analyzeFrame(androidx.camera.core.ImageProxy proxy, long session) {
         try {
+            if (session != generation) return;
             ByteBuffer buffer = proxy.getPlanes()[0].getBuffer();
             int avgLuminance = averageLuminance(buffer);
 
-            // ── 实验性 rPPG：每帧采样面部中央ROI绿色通道 ──
             long now = System.currentTimeMillis();
-            float greenMean = sampleFaceRoiGreen(buffer, proxy.getWidth(), proxy.getHeight());
-            rppgAnalyzer.addSample(greenMean, now);
-            if (rppgAnalyzer.shouldProcess()) {
-                RppgAnalyzer.RppgResult rppgResult = rppgAnalyzer.process();
-                callback.onRppgUpdate(rppgResult);
+
+            // ── 实验性 rPPG：仅在人脸近期稳定出现时采样，避免把背景误判为脉搏信号 ──
+            if (now - lastConfirmedFaceMs <= 1800L) {
+                float greenMean = sampleFaceRoiGreen(buffer, proxy.getWidth(), proxy.getHeight());
+                rppgAnalyzer.addSample(greenMean, now);
+                if (rppgAnalyzer.shouldProcess()) {
+                    RppgAnalyzer.RppgResult rppgResult = rppgAnalyzer.process();
+                    dispatch(session, () -> callback.onRppgUpdate(rppgResult));
+                }
+            } else {
+                rppgAnalyzer.reset();
             }
 
             if (lightUpdateGate.shouldUpdate(now, avgLuminance)) {
-                callback.onLightState(lightIcon(avgLuminance), lightDescription(avgLuminance), avgLuminance);
+                dispatch(session, () -> callback.onLightState(lightIcon(avgLuminance), lightDescription(avgLuminance), avgLuminance));
             }
 
             boolean canRunFaceDetection = faceLandmarker != null
@@ -232,9 +270,12 @@ public class CameraEmotionController {
     private void onFaceAnalyzed(FaceLandmarkerResult result, MPImage inputImage) {
         faceDetectionInFlight.set(false);
         if (!result.faceBlendshapes().isPresent() || result.faceBlendshapes().get().isEmpty()) {
+            lastConfirmedFaceMs = 0;
+            rppgAnalyzer.reset();
             callback.onNoFace();
             return;
         }
+        lastConfirmedFaceMs = System.currentTimeMillis();
         callback.onFaceBlendshapes(result.faceBlendshapes().get(), System.currentTimeMillis());
     }
 }

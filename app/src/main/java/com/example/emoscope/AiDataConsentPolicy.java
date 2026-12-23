@@ -5,15 +5,12 @@ public final class AiDataConsentPolicy {
     private AiDataConsentPolicy() {
     }
 
-    public static boolean requiresConsent(String apiKey, boolean acknowledged) {
-        return hasApiKey(apiKey) && !acknowledged;
+    public static boolean hasApiKey(String key) {
+        // 仅检查本地格式，实际有效性由服务端鉴权决定。
+        return key != null && key.matches("sk-[A-Za-z0-9_-]{16,}");
     }
 
-    public static boolean canSendToExternalAi(String apiKey, boolean acknowledged) {
-        return hasApiKey(apiKey) && acknowledged;
-    }
-
-    private static boolean hasApiKey(String apiKey) {
-        return apiKey != null && !apiKey.trim().isEmpty();
+    public static boolean canSendToExternalAi(String key, boolean consent) {
+        return consent && hasApiKey(key);
     }
 }

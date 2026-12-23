@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    EmoScope 自动备份规则
-    排除 SharedPreferences（含 API Key 和紧急联系人手机号），
-    仅保留数据库记录用于用户数据迁移。
--->
 <full-backup-content>
-    <!-- 不包含 SharedPreferences（含 API Key / 紧急联系人），仅备份数据库 -->
-    <include domain="database" path="." />
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
+    <exclude domain="device_root" path="." />
+    <exclude domain="device_file" path="." />
+    <exclude domain="device_database" path="." />
+    <exclude domain="device_sharedpref" path="." />
 </full-backup-content>

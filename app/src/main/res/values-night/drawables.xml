@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="drawable" name="bg_liquid_canvas">@drawable/bg_home_canvas</item>
+    <item type="drawable" name="bg_workshop_canvas">@drawable/bg_home_canvas</item>
+    <item type="drawable" name="bg_settings_canvas_soft">@drawable/bg_home_canvas</item>
+    <item type="drawable" name="bg_settings_banner">@drawable/bg_workshop_panel</item>
+    <item type="drawable" name="bg_workshop_action_journal">@drawable/bg_workshop_panel</item>
+    <item type="drawable" name="bg_workshop_action_gratitude">@drawable/bg_workshop_panel</item>
+    <item type="drawable" name="bg_workshop_breath_card">@drawable/bg_workshop_panel</item>
+    <item type="drawable" name="bg_workshop_level_card">@drawable/bg_workshop_panel</item>
+    <item type="drawable" name="bg_workshop_quote_card">@drawable/bg_workshop_panel</item>
+    <item type="drawable" name="bg_settings_icon_red">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_settings_icon_green">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_settings_icon_blue">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_workshop_icon_purple">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_workshop_icon_orange">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_workshop_icon_green">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_workshop_icon_blue">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_workshop_arrow_orange">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_workshop_arrow_green">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_history_icon_positive">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_history_icon_warning">@drawable/bg_settings_icon_purple</item>
+    <item type="drawable" name="bg_workshop_duration_blue">@drawable/bg_history_chart_soft</item>
+    <item type="drawable" name="bg_workshop_duration_mint">@drawable/bg_history_chart_soft</item>
+    <item type="drawable" name="bg_workshop_duration_purple">@drawable/bg_history_chart_soft</item>
+</resources>

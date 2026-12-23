@@ -55,6 +55,23 @@ public class HistoryExportRepositoryTest {
     }
 
     @Test
+    public void fallsBackUntilCurrentDirectoryContainsAJsonFile() throws Exception {
+        File downloads = Files.createTempDirectory("backup").toFile();
+        File current = new File(downloads, "心镜");
+        File legacy = new File(downloads, "EmoScope");
+        assertTrue(current.mkdir());
+        assertTrue(legacy.mkdir());
+        assertTrue(new File(current, "report.csv").createNewFile());
+        assertTrue(new File(current, "directory.json").mkdir());
+        File old = new File(legacy, "backup.json");
+        assertTrue(old.createNewFile());
+        assertEquals(old, HistoryExportRepository.findLatestJsonBackup(
+                HistoryExportRepository.selectImportDirectory(downloads)));
+        assertTrue(new File(current, "new.json").createNewFile());
+        assertEquals(current, HistoryExportRepository.selectImportDirectory(downloads));
+    }
+
+    @Test
     public void usesLegacyDirectoryWhenCurrentExportDirectoryIsUnavailable() throws Exception {
         File downloads = Files.createTempDirectory("xinjing-downloads").toFile();
         File legacy = new File(downloads, "EmoScope");

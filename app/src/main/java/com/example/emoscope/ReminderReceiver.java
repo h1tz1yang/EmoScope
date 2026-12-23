@@ -3,7 +3,6 @@ package com.example.emoscope;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.util.Log;
 
 /**
  * 接收 AlarmManager 定时广播，触发对应通知。
@@ -16,7 +15,18 @@ public class ReminderReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         if (action == null) return;
 
-        Log.i(Constants.TAG, "ReminderReceiver: received " + action);
+        PendingResult pending = goAsync();
+        Context app = context.getApplicationContext();
+        AppResources.get(app).database.execute(() -> {
+            try {
+                deliver(app, action);
+            } finally {
+                pending.finish();
+            }
+        });
+    }
+
+    private void deliver(Context context, String action) {
 
         if ("com.example.emoscope.DAILY_REMINDER".equals(action)) {
             NotificationHelper.showDailyReminder(context);
@@ -30,7 +40,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             }
         } else if ("com.example.emoscope.WEEKLY_SUMMARY".equals(action)) {
             // 查询本周统计
-            android.database.sqlite.SQLiteDatabase db = new EmoDatabaseHelper(context).getReadableDatabase();
+            android.database.sqlite.SQLiteDatabase db = AppResources.get(context).helper.getReadableDatabase();
             android.database.Cursor cursor = null;
             int total = 0, pos = 0, neg = 0;
             try {
@@ -55,7 +65,6 @@ public class ReminderReceiver extends BroadcastReceiver {
                 total = pos + neg;
             } finally {
                 if (cursor != null) cursor.close();
-                db.close();
             }
             NotificationHelper.showWeeklySummary(context, total, pos, neg);
 

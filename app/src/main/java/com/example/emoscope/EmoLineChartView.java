@@ -70,8 +70,8 @@ public class EmoLineChartView extends View {
         // 从颜色资源获取主题感知颜色（自动适配浅色/深色模式）
         greenLight = ContextCompat.getColor(context, R.color.positive_green);
         greenDark  = ContextCompat.getColor(context, R.color.positive_green_dark);
-        redLight   = ContextCompat.getColor(context, R.color.danger_red);
-        redDark    = ContextCompat.getColor(context, R.color.danger_red_dark);
+        redLight   = ContextCompat.getColor(context, R.color.glass_blue);
+        redDark    = ContextCompat.getColor(context, R.color.glass_violet);
         purpleLight = ContextCompat.getColor(context, R.color.accent_purple);
         purpleDark  = ContextCompat.getColor(context, R.color.accent_purple_dark);
 
@@ -113,7 +113,7 @@ public class EmoLineChartView extends View {
 
         labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         labelPaint.setColor(textColor);
-        labelPaint.setTextSize(10.5f * getResources().getDisplayMetrics().scaledDensity);
+        labelPaint.setTextSize(Math.min(15f * getResources().getDisplayMetrics().density, 12f * getResources().getDisplayMetrics().scaledDensity));
         labelPaint.setAntiAlias(true);
 
         // 移动平均趋势线 — 预分配避免 onDraw 中对象创建
@@ -121,7 +121,7 @@ public class EmoLineChartView extends View {
         trendPaint.setStyle(Paint.Style.STROKE);
         trendPaint.setStrokeWidth(2.5f);
         trendPaint.setStrokeCap(Paint.Cap.ROUND);
-        trendPaint.setColor(0x60FFFFFF);
+        trendPaint.setColor((textColor & 0xffffff) | 0x60000000);
         trendPaint.setPathEffect(new DashPathEffect(new float[]{10f, 6f}, 0));
 
         // 参考线 Paint — 预分配
@@ -199,8 +199,8 @@ public class EmoLineChartView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        px = 48f * getResources().getDisplayMetrics().density;
-        py = 22f * getResources().getDisplayMetrics().density;
+        px = labelPaint.measureText("70  ");
+        py = Math.max(labelPaint.getTextSize() * 1.5f, 22f * getResources().getDisplayMetrics().density);
         graphW = w - px - 28f * getResources().getDisplayMetrics().density;
         graphH = h - py * 2 - 10f * getResources().getDisplayMetrics().density;
     }
@@ -253,7 +253,7 @@ public class EmoLineChartView extends View {
     // ── 网格 + Y轴标签 + 参考线 ─────────────────────────────────
     private void drawGrid(Canvas canvas, float width) {
         float[] yLevels = {0.30f, 0.50f, 0.70f};
-        String[] labels = {"高 70", "中 50", "低 30"};
+        String[] labels = {"70", "50", "30"};
 
         for (int i = 0; i < yLevels.length; i++) {
             float y = py + graphH * yLevels[i];
@@ -279,37 +279,43 @@ public class EmoLineChartView extends View {
         Paint avgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         avgPaint.setStyle(Paint.Style.STROKE);
         avgPaint.setStrokeWidth(1.2f * getResources().getDisplayMetrics().density);
-        avgPaint.setColor(0x707C6EE6);
+        avgPaint.setColor((textColor & 0xffffff) | 0x95000000);
         avgPaint.setPathEffect(new DashPathEffect(new float[]{12f, 10f}, 0));
         canvas.drawLine(px, y, px + graphW, y, avgPaint);
 
         Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
         text.setColor(textColor);
-        text.setTextSize(10f * getResources().getDisplayMetrics().scaledDensity);
+        text.setTextSize(Math.min(15f * getResources().getDisplayMetrics().density, 12f * getResources().getDisplayMetrics().scaledDensity));
         text.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText("均值 " + Math.round(avg), px + graphW, y - 6f, text);
+        canvas.drawText("均值 " + Math.round(avg), px + graphW, py - 4f * getResources().getDisplayMetrics().density, text);
     }
 
     // ── X轴日期标签 ─────────────────────────────────────────────
     private void drawDateLabels(Canvas canvas) {
         if (dateLabels == null || dateLabels.isEmpty()) return;
 
-        int maxLabels = Math.min(dateLabels.size(), 4);
+        int maxLabels = Math.min(4, Math.min(dateLabels.size(), Math.max(1, (int) (graphW / labelPaint.measureText("00-00  ")))));
         float step = dateLabels.size() > 1 ? graphW / (dateLabels.size() - 1) : 0;
-        int interval = Math.max(2, dateLabels.size() / maxLabels);
+        int last = dateLabels.size() - 1;
 
         Paint datePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         datePaint.setColor(textColor);
-        datePaint.setTextSize(10f * getResources().getDisplayMetrics().scaledDensity);
+        datePaint.setTextSize(Math.min(15f * getResources().getDisplayMetrics().density, 12f * getResources().getDisplayMetrics().scaledDensity));
         datePaint.setTextAlign(Paint.Align.CENTER);
 
-        for (int i = 0; i < dateLabels.size(); i += interval) {
+        String previous = null;
+        for (int tick = 0; tick < maxLabels; tick++) {
+            int i = Math.round((float) tick * last / Math.max(1, maxLabels - 1));
             float x = px + i * step;
             float y = py + graphH + 16f * getResources().getDisplayMetrics().density;
             // 只显示 MM-dd 格式
             String label = dateLabels.get(i);
-            if (label.length() > 5) label = label.substring(5);
-            canvas.drawText(label, x, y, datePaint);
+            int space = label.indexOf(' ');
+            if (space >= 0) label = label.substring(0, space);
+            if (label.length() > 5) label = label.substring(label.length() - 5);
+            if (label.equals(previous)) continue;
+            previous = label;
+            canvas.drawText(label, Math.min(x, getWidth() - datePaint.measureText(label) / 2), y, datePaint);
         }
     }
 
@@ -317,8 +323,8 @@ public class EmoLineChartView extends View {
     private void drawSegmentCurve(Canvas canvas, Segment seg, float stepX, int totalPoints) {
         if (seg.endIdx - seg.startIdx < 0) return;
 
-        int drawStart = Math.max(0, seg.startIdx - 1);
-        int drawEnd   = Math.min(totalPoints - 1, seg.endIdx + 1);
+        int drawStart = Math.max(0, seg.startIdx);
+        int drawEnd   = Math.min(totalPoints - 1, seg.endIdx);
 
         List<PointF> pts = new ArrayList<>();
         for (int i = drawStart; i <= drawEnd; i++) {
@@ -401,7 +407,7 @@ public class EmoLineChartView extends View {
             else trendPath.lineTo(x, y);
         }
         // 浅色覆盖线 + 白色底层发光效果
-        trendPaint.setColor(0x60FFFFFF);
+        trendPaint.setColor((textColor & 0xffffff) | 0x60000000);
         canvas.drawPath(trendPath, trendPaint);
     }
 

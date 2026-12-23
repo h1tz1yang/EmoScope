@@ -18,7 +18,7 @@ public class RadarViewModel extends ViewModel {
     private final MutableLiveData<String> emoProb2 = new MutableLiveData<>("");
     private final MutableLiveData<String> emoProb3 = new MutableLiveData<>("");
     private final MutableLiveData<Integer> moodIcon = new MutableLiveData<>(R.drawable.ic_emotion_calm);
-    private final MutableLiveData<String> moodLabel = new MutableLiveData<>("实时情绪 · 检测中");
+    private final MutableLiveData<String> moodLabel = new MutableLiveData<>("正在检测情绪");
 
     // ── 光感 ──
     private final MutableLiveData<Integer> lightIcon = new MutableLiveData<>(R.drawable.ic_light_default);
@@ -69,7 +69,7 @@ public class RadarViewModel extends ViewModel {
         emoProb2.setValue("--");
         emoProb3.setValue("--");
         moodIcon.setValue(R.drawable.ic_emotion_calm);
-        moodLabel.setValue("实时情绪 · 检测中");
+        moodLabel.setValue("正在检测情绪");
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -116,6 +116,11 @@ public class RadarViewModel extends ViewModel {
     // ═══════════════════════════════════════════════════════════════
     public LiveData<String> getAiResponse() { return aiResponse; }
     public LiveData<Boolean> getAiCardVisible() { return aiCardVisible; }
+
+    public void clearAiResponse() {
+        aiCardVisible.setValue(false);
+        aiResponse.setValue("");
+    }
 
     public void setAiStarted() {
         aiResponse.setValue("AI 模型连接中...");

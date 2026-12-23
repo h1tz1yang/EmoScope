@@ -18,12 +18,12 @@ public final class GrowthJourneyMessage {
                                                    int recordsNeeded) {
         if (recordCount <= 0) {
             return new GrowthJourneyMessage("开始", "从一次记录开始",
-                    "不是打卡任务，是留给自己的片刻空间");
+                    "想记的时候，写几句就好");
         }
 
         String progress = recordsNeeded > 0
-                ? recordCount + "/" + nextThreshold + " 条记录 · 升级还需 " + recordsNeeded + " 条"
-                : recordCount + " 条记录 · 已达最高等级";
+                ? "已记录 " + recordCount + "/" + nextThreshold + " 条，再记 " + recordsNeeded + " 条升级"
+                : "已记录 " + recordCount + " 条，已达最高等级";
         return new GrowthJourneyMessage("Lv" + (level + 1), levelName, progress);
     }
 

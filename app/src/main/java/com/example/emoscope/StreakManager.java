@@ -54,7 +54,7 @@ public final class StreakManager {
     public static String getStreakDisplay(Context context, SharedPreferences prefs) {
         int streak = prefs.getInt(Constants.KEY_STREAK_COUNT, 0);
         if (streak > 1) {
-            return String.format("连续 %d 天", streak);
+            return String.format(Locale.getDefault(), "连续 %d 天", streak);
         }
         return null;
     }

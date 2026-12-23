@@ -12,7 +12,7 @@ public final class Constants {
 
     // ── SharedPreferences ───────────────────────────────────────
     public static final String PREFS_NAME = "EmoScopePrefs";
-    public static final String KEY_API_KEY = "apikey";
+    public static final String KEY_API_KEY = "ai_key_v2";
     public static final String KEY_AI_DATA_CONSENT = "ai_data_consent";
     public static final String KEY_CONTACT = "contact";
     public static final String KEY_TTS = "tts";
@@ -22,8 +22,6 @@ public final class Constants {
     public static final String KEY_BREATH_MODE = "breath_mode";
 
     // ── 默认值 ──────────────────────────────────────────────────
-    /** DeepSeek API Key 默认值 — 空字符串，首次启动引导用户配置 */
-    public static final String DEFAULT_API_KEY = "";
     /** 紧急联系人默认值 — 空字符串，引导用户在设置中填写 */
     public static final String DEFAULT_CONTACT = "";
     public static final boolean DEFAULT_TTS = true;
@@ -42,7 +40,7 @@ public final class Constants {
 
     // ── 网络 / API ──────────────────────────────────────────────
     public static final String DEEPSEEK_API_URL = "https://api.deepseek.com/chat/completions";
-    public static final String DEEPSEEK_MODEL = "deepseek-chat";
+    public static final String DEEPSEEK_MODEL = "deepseek-flash";
     /** 连接超时（秒） */
     public static final int CONNECT_TIMEOUT_SEC = 10;
     /** 读取超时（秒） — AI 推理需要一定时间 */
@@ -53,7 +51,7 @@ public final class Constants {
     public static final double AI_TEMPERATURE = 0.7;
     /** AI 重复惩罚系数 */
     public static final double AI_FREQUENCY_PENALTY = 0.3;
-    /** AI 请求最大重试次数 */
+    /** AI 请求最大尝试次数（含首次） */
     public static final int AI_MAX_RETRIES = 3;
     /** AI 重试基础延迟（毫秒），指数退避: delay * 2^attempt */
     public static final long AI_RETRY_BASE_DELAY_MS = 1000;
@@ -88,8 +86,8 @@ public final class Constants {
     // ── 手动心情记录 ────────────────────────────────────────────
     public static final String KEY_STREAK_COUNT = "streak_count";
     public static final String KEY_LAST_RECORD_DATE = "last_record_date";
-    public static final String[] MANUAL_MOOD_EMOJIS = {"😆","😊","😐","😴","😢","😰","😡","🙏"};
     public static final String[] MANUAL_MOOD_LABELS = {"开心","满足","平静","疲惫","难过","焦虑","愤怒","感恩"};
+    public static final String[] MANUAL_MOOD_EMOJIS = {"😊", "🙂", "😌", "😴", "😢", "😟", "😠", "🙏"};
     public static final int[] MANUAL_MOOD_ICONS = {
         R.drawable.ic_mood_grin,    // 开心
         R.drawable.ic_mood_smile,   // 满足
@@ -135,7 +133,7 @@ public final class Constants {
     /** 4-7-8 放松: 吸气4秒-屏息7秒-呼气8秒 */
     public static final int BREATH_MODE_478 = 1;
     public static final String[] BREATH_MODE_NAMES = {"方块呼吸", "4-7-8 放松"};
-    public static final String[] BREATH_MODE_DESCS = {"吸气4秒·屏息4秒·呼气4秒·屏息4秒", "吸气4秒·屏息7秒·呼气8秒"};
+    public static final String[] BREATH_MODE_DESCS = {"吸气 4 秒、屏息 4 秒、呼气 4 秒、屏息 4 秒", "吸气 4 秒、屏息 7 秒、呼气 8 秒"};
     // 每种模式的阶段时长数组 (毫秒): [吸气, 屏息, 呼气, 屏息]
     public static final long[][] BREATH_PHASES = {
         {4000, 4000, 4000, 4000},  // 方块呼吸

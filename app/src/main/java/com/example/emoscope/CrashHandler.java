@@ -5,8 +5,6 @@ import android.util.Log;
 
 import java.io.File;
 import java.io.FileWriter;
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -52,16 +50,8 @@ public final class CrashHandler implements Thread.UncaughtExceptionHandler {
         }
     }
 
-    private void writeCrashLog(Thread thread, Throwable throwable) {
-        StringWriter sw = new StringWriter();
-        PrintWriter pw = new PrintWriter(sw);
-        pw.println("=== EmoScope Crash Report ===");
-        pw.println("Time: " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new Date()));
-        pw.println("Thread: " + thread.getName());
-        pw.println();
-        throwable.printStackTrace(pw);
-        pw.flush();
-
+    private synchronized void writeCrashLog(Thread thread, Throwable throwable) {
+        Date now = new Date();
         try {
             if (!crashDir.exists()) {
                 crashDir.mkdirs();
@@ -78,12 +68,12 @@ public final class CrashHandler implements Thread.UncaughtExceptionHandler {
             }
 
             String fileName = "crash_" +
-                    new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date()) +
+                    new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(now) +
                     ".log";
             File file = new File(crashDir, fileName);
-            FileWriter writer = new FileWriter(file);
-            writer.write(sw.toString());
-            writer.close();
+            try (FileWriter writer = new FileWriter(file)) {
+                writer.write(CrashLogFormatter.format(now, thread.getName(), throwable));
+            }
             Log.e(Constants.TAG, "Crash log written: " + file.getAbsolutePath());
         } catch (Exception e) {
             Log.e(Constants.TAG, "Failed to write crash log", e);

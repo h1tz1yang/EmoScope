@@ -52,7 +52,7 @@ public class EmoDatabaseHelper extends SQLiteOpenHelper {
      * 统一写入记录方法。所有 Fragment 和 Activity 共用此入口。
      * 调用方应在后台线程执行。方法内部保证异常安全和数据库正确关闭。
      */
-    public void saveRecord(String type, String detail, boolean positive) {
+    public boolean saveRecord(String type, String detail, boolean positive) {
         try {
             SQLiteDatabase db = getWritableDatabase();
             ContentValues values = new ContentValues();
@@ -62,9 +62,11 @@ public class EmoDatabaseHelper extends SQLiteOpenHelper {
             values.put(Constants.COL_TYPE, type);
             values.put(Constants.COL_DETAIL, detail);
             values.put(Constants.COL_POSITIVE, positive ? 1 : 0);
-            db.insert(Constants.TABLE_RECORDS, null, values);
-        } catch (Exception e) {
-            android.util.Log.e(Constants.TAG, "saveRecord failed", e);
+            return db.insertOrThrow(Constants.TABLE_RECORDS, null, values) != -1;
+        } catch (RuntimeException e) {
+            // SQLException 也属于 RuntimeException。异常消息可能包含记录正文。
+            android.util.Log.e(Constants.TAG, "saveRecord failed: " + e.getClass().getSimpleName());
+            return false;
         }
         // 不关闭 db — SQLiteOpenHelper 管理单例连接生命周期
     }
@@ -139,8 +141,9 @@ public class EmoDatabaseHelper extends SQLiteOpenHelper {
         try {
             Calendar cutoff = Calendar.getInstance();
             cutoff.add(Calendar.DAY_OF_YEAR, -maxDays);
-            String legacyCutoff = SDF_LEGACY_DB.format(cutoff.getTime());
-            String currentCutoff = SDF_DB.format(cutoff.getTime());
+            String legacyCutoff, currentCutoff;
+            synchronized (SDF_LEGACY_DB) { legacyCutoff = SDF_LEGACY_DB.format(cutoff.getTime()); }
+            synchronized (SDF_DB) { currentCutoff = SDF_DB.format(cutoff.getTime()); }
             SQLiteDatabase db = getWritableDatabase();
             return db.delete(Constants.TABLE_RECORDS,
                     "(" + Constants.COL_TIME + " < ? AND " + Constants.COL_TIME + " LIKE '____-__-__%')"
@@ -153,12 +156,13 @@ public class EmoDatabaseHelper extends SQLiteOpenHelper {
     }
 
     /** Delete all locally stored emotion records. */
-    public void clearAllRecords() {
+    public boolean clearAllRecords() {
         try {
             SQLiteDatabase db = getWritableDatabase();
             db.delete(Constants.TABLE_RECORDS, null, null);
+            return true;
         } catch (Exception e) {
-            android.util.Log.e(Constants.TAG, "clearAllRecords failed", e);
+            return false;
         }
         // 不关闭 db — SQLiteOpenHelper 管理单例连接生命周期
     }

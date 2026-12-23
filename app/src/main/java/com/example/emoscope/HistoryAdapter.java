@@ -22,6 +22,12 @@ import java.util.Locale;
  */
 public class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
+    private final androidx.core.util.Consumer<String> observe;
+
+    public HistoryAdapter(androidx.core.util.Consumer<String> observe) {
+        this.observe = observe;
+    }
+
     private static final int TYPE_HEADER = 0;
     private static final int TYPE_ITEM = 1;
 
@@ -57,8 +63,9 @@ public class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
             if (!dateKey.equals(lastGroup)) {
                 String label;
-                if (dateKey.equals(today)) label = "✦ 今天";
+                if (dateKey.equals(today)) label = "今天";
                 else if (dateKey.equals(yesterday)) label = "昨天";
+                else if (dateKey.length() < 5) label = "日期未知";
                 else label = dateKey.substring(0, 2) + "月" + dateKey.substring(3, 5) + "日";
                 items.add(label);
                 lastGroup = dateKey;
@@ -80,7 +87,8 @@ public class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             TextView tv = (TextView) LayoutInflater.from(parent.getContext())
                     .inflate(android.R.layout.simple_list_item_1, parent, false);
             tv.setPadding(6, 12, 6, 10);
-            tv.setTextSize(16);
+            tv.setTextSize(15);
+            tv.setIncludeFontPadding(false);
             tv.setTextColor(MaterialColors.getColor(tv, com.google.android.material.R.attr.colorPrimary, 0));
             tv.setTypeface(null, android.graphics.Typeface.BOLD);
             return new HeaderHolder(tv);
@@ -105,12 +113,24 @@ public class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         String time = row[0];
         String type = row[1];
         String detail = row[2];
+        String displayDetail = detail == null ? "" : "手动记录".equals(type)
+                ? MoodSpectrumPolicy.displayManualDetail(detail) : detail;
         boolean isPos = "1".equals(row[3]);
 
         // 只显示时间部分 HH:mm
-        String timePart = time.length() >= 11 ? time.substring(6) : time;
-        holder.tvTime.setText(timePart + "  ·  " + type);
-        holder.tvDetail.setText(formatMoodTitle(detail, isPos));
+        String timePart = time == null ? "" : time.substring(time.lastIndexOf(' ') + 1);
+        holder.itemView.setOnClickListener(view ->
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(view.getContext())
+                        .setTitle(type)
+                        .setMessage(time + "\n\n" + displayDetail)
+                        .setNeutralButton(R.string.tidal_observe, (dialog, which) -> observe.accept(detail == null ? "" : detail))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show());
+        holder.tvTime.setText(holder.itemView.getContext().getString(R.string.record_time_type, timePart, type));
+        String[] parts = displayDetail.split("\n", 2);
+        holder.tvDetail.setText(formatMoodTitle(parts.length == 0 ? "" : parts[0], isPos));
+        holder.preview.setVisibility(parts.length == 2 ? View.VISIBLE : View.GONE);
+        if (parts.length == 2) holder.preview.setText(parts[1]);
 
         int dotColor = isPos ? holder.itemView.getContext().getColor(R.color.positive_green)
                 : holder.itemView.getContext().getColor(R.color.warning_orange);
@@ -118,7 +138,7 @@ public class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         holder.moodDot.setBackgroundResource(isPos
                 ? R.drawable.bg_history_icon_positive
                 : R.drawable.bg_history_icon_warning);
-        holder.moodDot.setImageResource(isPos ? R.drawable.ic_mood_smile : R.drawable.ic_mood_angry);
+        holder.moodDot.setImageResource(R.drawable.tide_now);
         holder.moodDot.setColorFilter(dotColor);
         holder.moodStripe.setBackgroundColor(dotColor);
     }
@@ -152,11 +172,12 @@ public class HistoryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     }
 
     static class ItemHolder extends RecyclerView.ViewHolder {
-        TextView tvTime, tvDetail;
+        TextView tvTime, tvDetail, preview;
         ImageView moodDot;
         View moodStripe;
         ItemHolder(View v) {
             super(v);
+            preview = v.findViewById(R.id.recordPreview);
             tvTime = v.findViewById(R.id.tvHistoryTime);
             tvDetail = v.findViewById(R.id.tvHistoryDetail);
             moodDot = v.findViewById(R.id.moodDot);

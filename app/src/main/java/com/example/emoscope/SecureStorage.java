@@ -45,7 +45,7 @@ public final class SecureStorage {
                 generateKey();
             }
         } catch (Exception e) {
-            Log.e(Constants.TAG, "SecureStorage: key check failed", e);
+            Log.e(Constants.TAG, "SecureStorage: key check failed");
         }
     }
 
@@ -74,7 +74,7 @@ public final class SecureStorage {
     }
 
     /** 加密字符串 → Base64(IV + ciphertext) */
-    public String encrypt(String plaintext) {
+    private String encrypt(String plaintext) {
         if (plaintext == null || plaintext.isEmpty()) return "";
         try {
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
@@ -90,13 +90,13 @@ public final class SecureStorage {
 
             return Base64.encodeToString(combined, Base64.NO_WRAP);
         } catch (Exception e) {
-            Log.e(Constants.TAG, "SecureStorage: encrypt failed", e);
+            Log.e(Constants.TAG, "SecureStorage: encrypt failed");
             return ""; // 加密失败返回空，而非明文
         }
     }
 
     /** 解密 Base64(IV + ciphertext) → 原始字符串 */
-    public String decrypt(String encryptedBase64) {
+    private String decrypt(String encryptedBase64) {
         if (encryptedBase64 == null || encryptedBase64.isEmpty()) return "";
         try {
             byte[] combined = Base64.decode(encryptedBase64, Base64.NO_WRAP);
@@ -112,21 +112,54 @@ public final class SecureStorage {
 
             return new String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8);
         } catch (Exception e) {
-            Log.e(Constants.TAG, "SecureStorage: decrypt failed", e);
+            Log.e(Constants.TAG, "SecureStorage: decrypt failed");
             return "";
         }
     }
 
     /** 安全存储字符串值。加密失败时不做写入，保持旧值。 */
-    public void put(String key, String value) {
-        if (value == null || value.isEmpty()) {
-            prefs.edit().putString(key, "").apply();
-            return;
+    public boolean put(String key, String value) {
+        try {
+            String encrypted = value == null || value.isEmpty() ? "" : encrypt(value);
+            if (value != null && !value.isEmpty() && encrypted.isEmpty()) return false;
+            SharedPreferences.Editor editor = prefs.edit();
+            if (encrypted.isEmpty()) editor.remove(key);
+            else editor.putString(key, encrypted);
+            if (Constants.KEY_API_KEY.equals(key)) {
+                editor.remove("apikey").putBoolean(Constants.KEY_AI_DATA_CONSENT, false);
+            }
+            return commit(editor);
+        } catch (RuntimeException failure) {
+            return false;
         }
-        String encrypted = encrypt(value);
-        if (!encrypted.isEmpty()) {
-            prefs.edit().putString(key, encrypted).apply();
+    }
+
+    // commit 失败也可能已经修改进程内的偏好，恢复此前的加密值及授权。
+    private boolean commit(SharedPreferences.Editor editor) {
+        java.util.Map<String, ?> before = prefs.getAll();
+        try {
+            if (editor.commit()) return true;
+        } catch (RuntimeException ignored) {}
+        SharedPreferences.Editor restore = prefs.edit().clear();
+        for (java.util.Map.Entry<String, ?> entry : before.entrySet()) {
+            Object value = entry.getValue();
+            if (value instanceof String) restore.putString(entry.getKey(), (String) value);
+            if (value instanceof Boolean) restore.putBoolean(entry.getKey(), (Boolean) value);
         }
+        restore.apply();
+        return false;
+    }
+
+    boolean consent() {
+        return prefs.getBoolean(Constants.KEY_AI_DATA_CONSENT, false);
+    }
+
+    boolean saveConsent(boolean allowed) {
+        return commit(prefs.edit().putBoolean(Constants.KEY_AI_DATA_CONSENT, allowed));
+    }
+
+    boolean discardLegacyKey() {
+        return !prefs.contains("apikey") || commit(prefs.edit().remove("apikey"));
     }
 
     /** 读取安全存储的字符串值，解密失败返回默认值。 */
@@ -138,7 +171,7 @@ public final class SecureStorage {
     }
 
     /** Clear all encrypted values stored by EmoScope. */
-    public void clear() {
-        prefs.edit().clear().apply();
+    public boolean clear() {
+        return commit(prefs.edit().clear());
     }
 }

@@ -32,7 +32,12 @@ public class SosInterventionController {
     private final Host host;
 
     private boolean hasSentSmsThisSession = false;
-    private long lastSmsTime = 0;
+    private static final SosActionPolicy.Throttle smsThrottle = new SosActionPolicy.Throttle();
+    private androidx.appcompat.app.AlertDialog countdownDialog;
+
+    public void cancelCountdown() {
+        if (countdownDialog != null) countdownDialog.dismiss();
+    }
     private int breathMode = Constants.BREATH_MODE_BOX;
 
     public SosInterventionController(AppCompatActivity activity,
@@ -48,7 +53,8 @@ public class SosInterventionController {
     }
 
     public void showCountdown() {
-        final int[] count = {3};
+        cancelCountdown();
+        final SosActionPolicy.Countdown count = new SosActionPolicy.Countdown();
         final android.os.Handler handler = new android.os.Handler(activity.getMainLooper());
         final TextView msgView = new TextView(activity);
         msgView.setPadding(48, 32, 48, 16);
@@ -59,26 +65,35 @@ public class SosInterventionController {
                 .setTitle(activity.getString(R.string.sos_countdown_title))
                 .setView(msgView)
                 .setNegativeButton(activity.getString(R.string.sos_cancel_now), (d, w) -> {
-                    count[0] = -1;
+                    count.cancel();
                 })
                 .setCancelable(false)
                 .create();
 
         final Runnable tick = new Runnable() {
             @Override public void run() {
-                if (count[0] < 0) return;
-                if (count[0] == 0) {
+                if (!dialog.isShowing()) return;
+                int remaining = count.tick();
+                if (remaining < 0) return;
+                if (remaining == 0) {
                     if (dialog.isShowing()) dialog.dismiss();
                     showBreathModeDialog();
                     return;
                 }
                 msgView.setText(String.format(
-                        activity.getString(R.string.sos_countdown_message), count[0]));
-                count[0]--;
+                        activity.getString(R.string.sos_countdown_message), remaining));
                 handler.postDelayed(this, 1000);
             }
         };
+        countdownDialog = dialog;
+        dialog.setOnDismissListener(ignored -> {
+            count.cancel();
+            handler.removeCallbacks(tick);
+            if (countdownDialog == dialog) countdownDialog = null;
+        });
         dialog.show();
+        dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
+                .setTextColor(activity.getColor(R.color.glass_ink));
         handler.postDelayed(tick, 0);
     }
 
@@ -149,8 +164,8 @@ public class SosInterventionController {
 
     private void sendEmergencySms() {
         if (hasSentSmsThisSession) return;
-        if (System.currentTimeMillis() - lastSmsTime < Constants.SOS_SMS_COOLDOWN_MS) {
-            host.showMessage("SOS 短信刚刚已发送，请稍后再试");
+        if (!smsThrottle.available(android.os.SystemClock.elapsedRealtime())) {
+            host.showMessage("刚刚已尝试发送求助短信，请稍后再试");
             return;
         }
         String contact = host.emergencyContact();
@@ -160,15 +175,15 @@ public class SosInterventionController {
         }
         if (!host.checkSmsPermission()) {
             host.requestSmsPermission();
-            host.showMessage("需要短信权限后才能发送 SOS 求助短信");
+            host.showMessage("请先允许应用发送短信，再尝试求助");
             return;
         }
         try {
             SmsManager.getDefault().sendTextMessage(contact, null,
                     activity.getString(R.string.sos_sms_body), null, null);
             hasSentSmsThisSession = true;
-            lastSmsTime = System.currentTimeMillis();
-            host.showMessage("SOS 求助短信已发送");
+            smsThrottle.sent(android.os.SystemClock.elapsedRealtime());
+            host.showMessage("已向系统提交求助短信，送达情况请查看短信应用");
         } catch (Exception e) {
             Log.e(Constants.TAG, "SOS SMS failed", e);
             host.showMessage("SOS 短信发送失败，请检查号码、SIM 卡或短信权限");

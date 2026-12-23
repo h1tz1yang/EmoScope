@@ -64,6 +64,7 @@ public class MainActivity extends AppCompatActivity
         implements SensorEventListener, RadarFragment.Callback {
 
     // ── 全局引擎 ──────────────────────────────────────────────────
+    private final ExecutorService cameraExecutor = Executors.newSingleThreadExecutor();
     private ExecutorService backgroundExecutor;
     EmoDatabaseHelper dbHelper;
     private DeepSeekClient deepSeekClient;
@@ -104,6 +105,8 @@ public class MainActivity extends AppCompatActivity
 
     // ── 相机引擎 ──────────────────────────────────────────────────
     // ── 语音引擎 ──────────────────────────────────────────────────
+    private final com.example.emoscope.controllers.VoiceResultGate voiceResult =
+            new com.example.emoscope.controllers.VoiceResultGate();
     private volatile boolean isVoiceRecording = false;
     private long voiceRecordStartTime = 0;
 
@@ -140,6 +143,9 @@ public class MainActivity extends AppCompatActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
+        AppResources resources = AppResources.get(this);
+        backgroundExecutor = resources.database;
+        dbHelper = resources.helper;
         super.onCreate(savedInstanceState);
         CrashHandler.install(this);
         setContentView(R.layout.activity_main);
@@ -170,16 +176,12 @@ public class MainActivity extends AppCompatActivity
             return insets;
         });
 
-        // 初始化执行器与数据库
-        backgroundExecutor = Executors.newSingleThreadExecutor();
-        dbHelper = new EmoDatabaseHelper(this);
-
         // 初始化 ViewModels
         radarVM = new ViewModelProvider(this).get(RadarViewModel.class);
         historyVM = new ViewModelProvider(this).get(HistoryViewModel.class);
 
         // 初始化 DeepSeek 客户端
-        deepSeekClient = new DeepSeekClient(this, backgroundExecutor, dbHelper,
+        deepSeekClient = new DeepSeekClient(this, resources,
                 new DeepSeekClient.AiCallback() {
                     @Override public void onAiStarted() {
                         runOnUiThread(() -> radarVM.setAiStarted());
@@ -194,13 +196,13 @@ public class MainActivity extends AppCompatActivity
                             // 语音覆盖层中展示 AI 回应
                             if (layoutVoiceMode != null
                                     && layoutVoiceMode.getVisibility() == View.VISIBLE) {
-                                if (tvVoiceStatus != null) tvVoiceStatus.setText("AI 回应");
+                                if (tvVoiceStatus != null) tvVoiceStatus.setText(R.string.ai_status_reply);
                                 if (tvVoiceTranscript != null) tvVoiceTranscript.setText(reply);
                                 if (tvVoiceHint != null) tvVoiceHint.setText("");
-                                if (tvVoiceInfoTitle != null) tvVoiceInfoTitle.setText("AI 温和回应");
+                                if (tvVoiceInfoTitle != null) tvVoiceInfoTitle.setText(R.string.ai_title_reply);
                             }
                         });
-                        saveToDatabase("自动分析",
+                        saveAiRecord("自动分析",
                                 "环境:" + ld + " | 面部:" + fp +
                                 "\n原话:" + st + "\n回复: " + reply, isPos);
                     }
@@ -210,10 +212,9 @@ public class MainActivity extends AppCompatActivity
                             // 语音覆盖层中展示错误，让用户能看到
                             if (layoutVoiceMode != null
                                     && layoutVoiceMode.getVisibility() == View.VISIBLE) {
-                                if (tvVoiceStatus != null) tvVoiceStatus.setText("AI 暂未回应");
+                                if (tvVoiceStatus != null) tvVoiceStatus.setText(R.string.ai_status_missing);
                                 if (tvVoiceTranscript != null) tvVoiceTranscript.setText(msg);
-                                if (tvVoiceHint != null) tvVoiceHint.setText(
-                                        "请在 我的空间 > 可选 AI 设置 中配置 API Key 后重试。");
+                                if (tvVoiceHint != null) tvVoiceHint.setText(R.string.ai_retry_hint);
                                 if (tvVoiceInfoTitle != null) tvVoiceInfoTitle.setText("提示");
                             }
                             showUserMessage(msg);
@@ -243,20 +244,19 @@ public class MainActivity extends AppCompatActivity
                 currentFaceTop3Desc = r.cameraState + " | " + r.confidenceMessage;
                 radarVM.setFaceResult(R.drawable.ic_face_scan,
                         r.prob1, r.prob2, r.prob3,
-                        R.drawable.ic_emotion_calm, r.moodLabel + " · " + r.confidenceMessage);
+                        R.drawable.ic_emotion_calm, r.moodLabel + "（" + r.confidenceMessage + "）");
                 tvCameraFaceEmoji.setImageResource(R.drawable.ic_face_scan);
-                tvCameraFaceState.setText(r.cameraState + "  |  " + r.moodLabel
-                        + "  |  " + r.confidenceMessage);
+                tvCameraFaceState.setText(getString(R.string.camera_face_status, r.cameraState, r.moodLabel, r.confidenceMessage));
                 if (tvCameraProb1 != null) {
-                    tvCameraProb1.setText("① " + r.prob1);
+                    tvCameraProb1.setText(getString(R.string.camera_rank_1, r.prob1));
                     tvCameraProb1.setVisibility(View.VISIBLE);
                 }
                 if (tvCameraProb2 != null) {
-                    tvCameraProb2.setText("② " + r.prob2);
+                    tvCameraProb2.setText(getString(R.string.camera_rank_2, r.prob2));
                     tvCameraProb2.setVisibility(View.VISIBLE);
                 }
                 if (tvCameraProb3 != null) {
-                    tvCameraProb3.setText("③ " + r.prob3);
+                    tvCameraProb3.setText(getString(R.string.camera_rank_3, r.prob3));
                     tvCameraProb3.setVisibility(View.VISIBLE);
                 }
                 triggerSOSButton(r.isWarning);
@@ -280,6 +280,7 @@ public class MainActivity extends AppCompatActivity
 
         faceCapturePersistence = new FaceCapturePersistenceController(
                 backgroundExecutor, dbHelper::saveRecord, record -> runOnUiThread(() -> {
+            if (!canNavigate()) return;
             showUserMessage(record.successMessage());
             requestFaceCaptureAiFeedback(record);
             resetCaptureUI();
@@ -289,7 +290,7 @@ public class MainActivity extends AppCompatActivity
         }));
 
         cameraController = new CameraEmotionController(this, this, viewFinder,
-                backgroundExecutor, new CameraEmotionController.Callback() {
+                cameraExecutor, new CameraEmotionController.Callback() {
                     @Override public void onLightState(int iconRes, String description, int luminance) {
                         runOnUiThread(() -> {
                             currentLightDesc = description;
@@ -311,7 +312,14 @@ public class MainActivity extends AppCompatActivity
                     @Override public void onCameraError(String message) {
                         runOnUiThread(() -> {
                             radarVM.setNoFace();
-                            showUserMessage(message);
+                            closeCameraOverlay();
+                            if (isFinishing() || isDestroyed()) return;
+                            new com.google.android.material.dialog.MaterialAlertDialogBuilder(MainActivity.this)
+                                    .setTitle("暂时无法分析面容")
+                                    .setMessage(message)
+                                    .setPositiveButton("重试", (d, w) -> onFaceCardClicked())
+                                    .setNegativeButton("返回首页", null)
+                                    .show();
                         });
                     }
 
@@ -364,8 +372,7 @@ public class MainActivity extends AppCompatActivity
         voiceController = new VoiceRecognitionController(this, new VoiceRecognitionController.Callback() {
             @Override public void onFinalText(String text, VoiceFeatureAnalyzer.Result features) {
                 runOnUiThread(() -> {
-                    stopRecording();
-                    handleVoiceResult(text, features);
+                    voiceResult.complete(() -> handleVoiceResult(text, features));
                 });
             }
 
@@ -373,6 +380,9 @@ public class MainActivity extends AppCompatActivity
                 runOnUiThread(() -> {
                     stopRecording();
                     radarVM.setVoiceNotHeard();
+                    if (layoutVoiceMode.getVisibility() != View.VISIBLE) {
+                        showUserMessage("没有听清，请靠近麦克风重试，或改用快速记录。");
+                    }
                     if (tvVoiceStatus != null) tvVoiceStatus.setText("没有听清");
                     if (tvVoiceTranscript != null) tvVoiceTranscript.setText("可以靠近麦克风再试一次，或改用文字记录。");
                     if (tvVoiceAction != null) tvVoiceAction.setText("开始倾诉");
@@ -382,6 +392,7 @@ public class MainActivity extends AppCompatActivity
             @Override public void onRequestSystemVoice(Intent intent, int requestCode) {
                 runOnUiThread(() -> {
                     try {
+                        finishRecording();
                         startActivityForResult(intent, requestCode);
                     } catch (Exception e) {
                         stopRecording();
@@ -396,7 +407,8 @@ public class MainActivity extends AppCompatActivity
         });
 
         // 初始化 Fragment
-        initFragments();
+        initFragments(savedInstanceState);
+        if (!resources.migrated) showUserMessage("旧版配置清理失败，请在我的空间清除密钥后重试");
 
         // 返回键：优先关闭覆盖层，再退出 App
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
@@ -407,6 +419,10 @@ public class MainActivity extends AppCompatActivity
                     closeVoiceOverlay();
                 } else if (layoutBreathing != null && layoutBreathing.getVisibility() == View.VISIBLE) {
                     sosController.stopBreathingIntervention();
+                } else if (activeFragment == workshopFragment && workshopFragment.closeMeditation()) {
+                    return;
+                } else if (activeFragment == settingsFragment) {
+                    closeSettings();
                 } else {
                     setEnabled(false);
                     getOnBackPressedDispatcher().onBackPressed();
@@ -441,58 +457,118 @@ public class MainActivity extends AppCompatActivity
     // ═══════════════════════════════════════════════════════════════
     // Fragment 管理
     // ═══════════════════════════════════════════════════════════════
-    private void initFragments() {
-        radarFragment = new RadarFragment();
-        workshopFragment = new WorkshopFragment();
-        historyFragment = new HistoryFragment();
-        settingsFragment = new SettingsFragment();
+    private int pendingNavigation;
+    private int returnTab;
 
-        FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
-        ft.add(R.id.fragmentContainer, settingsFragment, "settings").hide(settingsFragment);
-        ft.add(R.id.fragmentContainer, historyFragment, "history").hide(historyFragment);
-        ft.add(R.id.fragmentContainer, workshopFragment, "workshop").hide(workshopFragment);
-        ft.add(R.id.fragmentContainer, radarFragment, "radar");
+    public void openSettings() { navigate(R.id.navSettings); }
+
+    public void closeSettings() {
+        if (activeFragment == settingsFragment) navigate(navIds[returnTab]);
+    }
+    private final int[] navIds = {R.id.navRadar, R.id.navWorkshop, R.id.navHistory, R.id.navSettings};
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        out.putInt("returnTab", returnTab);
+        out.putInt("selectedTab", getTabIndex(activeFragment));
+        super.onSaveInstanceState(out);
+    }
+
+    private void initFragments(Bundle state) {
+        androidx.fragment.app.FragmentManager manager = getSupportFragmentManager();
+        FragmentTransaction ft = manager.beginTransaction();
+        String[] tags = {"radar", "workshop", "history", "settings"};
+        boolean privacy = getSharedPreferences(Constants.PREFS_NAME, MODE_PRIVATE)
+                .getBoolean(Constants.KEY_PRIVACY_MODE, false);
+        int selected = MainNavigationPolicy.restoredIndex(
+                state == null ? 0 : state.getInt("selectedTab"), privacy);
+        Fragment[] pages = new Fragment[tags.length];
+        for (int i = 0; i < tags.length; i++) {
+            Fragment page = manager.findFragmentByTag(tags[i]);
+            if (page == null) {
+                switch (i) {
+                    case 0: page = new RadarFragment(); break;
+                    case 1: page = new WorkshopFragment(); break;
+                    case 2: page = new HistoryFragment(); break;
+                    default: page = new SettingsFragment();
+                }
+                ft.add(R.id.fragmentContainer, page, tags[i]);
+            }
+            pages[i] = page;
+            if (i == selected) ft.show(page);
+            else ft.hide(page);
+        }
+        radarFragment = (RadarFragment) pages[0];
+        workshopFragment = (WorkshopFragment) pages[1];
+        historyFragment = (HistoryFragment) pages[2];
+        settingsFragment = (SettingsFragment) pages[3];
+        activeFragment = pages[selected];
+        returnTab = MainNavigationPolicy.returnTab(selected == 3 && state != null
+                ? state.getInt("returnTab") : selected, privacy);
         ft.commitNow();
+    }
 
-        activeFragment = radarFragment;
+    private boolean canNavigate() {
+        return MainNavigationPolicy.canNavigate(getSupportFragmentManager().isStateSaved(),
+                isFinishing(), isDestroyed());
+    }
+
+    @Override protected void onResumeFragments() {
+        super.onResumeFragments();
+        if (pendingNavigation != 0 && canNavigate()) {
+            int target = pendingNavigation;
+            pendingNavigation = 0;
+            if (target == R.id.navSettings) openSettings();
+            else bottomNav.setSelectedItemId(target);
+        }
     }
 
     private void setupBottomNav() {
-        bottomNav.setSelectedItemId(R.id.navRadar);
+        bottomNav.setSaveEnabled(false);
+        bottomNav.setSelectedItemId(navIds[returnTab]);
+        bottomNav.setVisibility(activeFragment == settingsFragment ? View.GONE : View.VISIBLE);
         bottomNav.setOnItemSelectedListener(item -> {
             triggerHaptic(bottomNav, HapticFeedbackConstants.VIRTUAL_KEY);
-            int id = item.getItemId();
-            Fragment target;
-            switch (MainNavigationPolicy.destinationFor(id, R.id.navRadar, R.id.navWorkshop,
-                    R.id.navHistory, R.id.navSettings)) {
-                case HOME:
-                    target = radarFragment;
-                    break;
-                case GROWTH:
-                    target = workshopFragment;
-                    workshopFragment.refreshUI();
-                    break;
-                case HISTORY:
-                    target = historyFragment;
-                    historyFragment.loadHistoryData();
-                    break;
-                case SETTINGS:
-                default:
-                    target = settingsFragment;
-                    settingsFragment.refreshUI();
-                    break;
-            }
-
-            if (target == activeFragment) return true;
-
-            FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
-            ft.hide(activeFragment);
-            ft.show(target);
-            ft.commitNow();
-
-            activeFragment = target;
-            return true;
+            return navigate(item.getItemId());
         });
+    }
+
+    private boolean navigate(int id) {
+        if (!canNavigate()) {
+            if (!isFinishing() && !isDestroyed()) pendingNavigation = id;
+            return false;
+        }
+        Fragment target;
+        switch (MainNavigationPolicy.destinationFor(id, R.id.navRadar, R.id.navWorkshop,
+                R.id.navHistory, R.id.navSettings)) {
+            case HOME:
+                target = radarFragment;
+                break;
+            case GROWTH:
+                target = workshopFragment;
+                workshopFragment.refreshUI();
+                break;
+            case HISTORY:
+                target = historyFragment;
+                historyFragment.loadHistoryData();
+                break;
+            case SETTINGS:
+            default:
+                target = settingsFragment;
+                settingsFragment.refreshUI();
+                break;
+        }
+
+        if (target == activeFragment) return true;
+
+        FragmentTransaction ft = getSupportFragmentManager().beginTransaction();
+        ft.hide(activeFragment);
+        ft.show(target);
+        ft.commitNow();
+
+        activeFragment = target;
+        if (target != settingsFragment) returnTab = getTabIndex(target);
+        bottomNav.setVisibility(target == settingsFragment ? View.GONE : View.VISIBLE);
+        return true;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -509,6 +585,7 @@ public class MainActivity extends AppCompatActivity
         if (llRppgDisplay != null) llRppgDisplay.setVisibility(View.GONE);
         fragmentContainer().setVisibility(View.GONE);
         bottomNav.setVisibility(View.GONE);
+        layoutCameraMode.animate().cancel();
         layoutCameraMode.setAlpha(0f);
         layoutCameraMode.setVisibility(View.VISIBLE);
         layoutCameraMode.animate().alpha(1f).setDuration(300).start();
@@ -556,7 +633,7 @@ public class MainActivity extends AppCompatActivity
             tvVoiceTranscript.setText("还没有开始。");
         }
         if (tvVoiceHint != null) {
-            tvVoiceHint.setText("识别完成后，如果你已配置 AI Key，可以获得一段温和回应。");
+            tvVoiceHint.setText(R.string.voice_provider_hint);
         }
         if (tvVoiceAction != null) {
             tvVoiceAction.setText("开始倾诉");
@@ -598,8 +675,7 @@ public class MainActivity extends AppCompatActivity
             tvVoiceStatus.setText("当前设备暂未启用语音识别服务");
         }
         if (tvVoiceTranscript != null) {
-            tvVoiceTranscript.setText("语音倾诉会调用当前手机系统自带的语音识别服务。"
-                    + "请在系统设置中启用语音输入、语音助手或输入法语音识别；也可以先使用文字记录保存此刻感受。");
+            tvVoiceTranscript.setText(R.string.voice_service_help);
         }
         if (tvVoiceHint != null) {
             tvVoiceHint.setText("这不是麦克风故障，也不会影响手动记录、回顾和成长功能。");
@@ -630,9 +706,7 @@ public class MainActivity extends AppCompatActivity
     }
 
     private void closeVoiceOverlay() {
-        if (isVoiceRecording) {
-            stopRecording();
-        }
+        stopRecording();
         layoutVoiceMode.animate().cancel();
         layoutVoiceMode.animate().alpha(0f).setDuration(220).withEndAction(() -> {
             layoutVoiceMode.setVisibility(View.GONE);
@@ -641,6 +715,8 @@ public class MainActivity extends AppCompatActivity
             bottomNav.setVisibility(View.VISIBLE);
         }).start();
     }
+
+    @Override public void onVoicePageRequested() { openVoiceOverlay(); }
 
     @Override public void onVoiceButtonPressed() {
         beginVoiceRecognitionFromVoicePage();
@@ -685,6 +761,7 @@ public class MainActivity extends AppCompatActivity
         startWaveAnimation();
         animateVoiceButton(true);
         // 启动系统语音识别；优先使用系统 RecognitionService，必要时降级为系统语音对话框。
+        startVoiceCountdown();
         startVoiceRecognition();
     }
 
@@ -711,11 +788,12 @@ public class MainActivity extends AppCompatActivity
         }
         // 检查系统语音服务是否可用
         if (voiceController != null && !voiceController.isAvailable()) {
-            showUserMessage("语音识别暂不可用，可先使用文字记录。");
+            openVoiceOverlay();
             return;
         }
-        // 长按模式：按下开始录音，松手停止
+        // 等松手再提交，识别服务可能提前返回结果。
         if (isVoiceRecording) return;
+        voiceResult.hold();
         isVoiceRecording = true;
         triggerHaptic(findViewById(R.id.btnContainerMain), HapticFeedbackConstants.VIRTUAL_KEY);
         voiceRecordStartTime = System.currentTimeMillis();
@@ -724,6 +802,7 @@ public class MainActivity extends AppCompatActivity
         radarVM.setVoiceListening();
         startWaveAnimation();
         animateVoiceButton(true);
+        startVoiceCountdown();
         startVoiceRecognition();
     }
 
@@ -796,7 +875,7 @@ public class MainActivity extends AppCompatActivity
                             getString(R.string.voice_countdown), voiceCountdownSec));
                     countdownHandler.postDelayed(this, 1000);
                 } else if (voiceCountdownSec <= 0 && isVoiceRecording) {
-                    stopRecording();
+                    finishRecording();
                 }
             }
         };
@@ -806,11 +885,16 @@ public class MainActivity extends AppCompatActivity
     private void cancelVoiceCountdown() {
         if (countdownHandler != null && countdownRunnable != null) {
             countdownHandler.removeCallbacks(countdownRunnable);
+            countdownRunnable = null;
         }
     }
 
     @Override public void onVoiceButtonReleased() {
-        if (isVoiceRecording) stopRecording();
+        finishRecording();
+    }
+
+    @Override public void onVoiceButtonCancelled() {
+        stopRecording();
     }
 
     @Override public void onQuickMoodClicked() {
@@ -825,13 +909,30 @@ public class MainActivity extends AppCompatActivity
 
     /** 快速心情记录弹窗 — 复用 HistoryFragment 的心情打卡逻辑 */
     public void showQuickMoodDialog() {
-        MoodDialogHelper.showMoodPicker(this, false, false,
+        showQuickMoodDialog(-1);
+    }
+
+    public void showQuickMoodDialog(int progress) {
+        int initial = progress < 0 ? -1 : new MoodSpectrumPolicy(progress).index;
+        MoodDialogHelper.showMoodPicker(this, false, initial >= 0, initial,
                 getString(R.string.mood_picker_title), (index, label, tag, note) -> {
-                    saveToDatabase("手动记录", "心情: " + label,
-                            MoodSelectionPolicy.isPositiveMood(index));
-                    updateStreakFromMain();
-                    refreshDailyLoopSoon();
-                    showUserMessage(getString(R.string.mood_picker_saved, label));
+                    backgroundExecutor.execute(() -> {
+                        String title = index == initial
+                                ? getString(R.string.tidal_record_score, label, progress)
+                                : getString(R.string.tidal_record_label, label);
+                        boolean saved = dbHelper.saveRecord("手动记录", title + (note.isEmpty() ? "" : "\n" + note),
+                                MoodSelectionPolicy.isPositiveMood(index));
+                        runOnUiThread(() -> {
+                            if (isDestroyed() || isFinishing()) return;
+                            if (!saved) {
+                                showUserMessage(getString(R.string.record_write_failed));
+                                return;
+                            }
+                            updateStreakFromMain();
+                            refreshDailyLoopSoon();
+                            showUserMessage(getString(R.string.mood_picker_saved, label));
+                        });
+                    });
                 });
     }
 
@@ -860,20 +961,32 @@ public class MainActivity extends AppCompatActivity
 
     private void refreshDailyLoopSoon() {
         findViewById(android.R.id.content).postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
             if (radarFragment != null) radarFragment.refreshDailyLoop();
             if (historyFragment != null) historyFragment.loadHistoryData();
             if (workshopFragment != null) workshopFragment.refreshUI();
         }, 250);
     }
 
+    private void finishRecording() {
+        if (!isVoiceRecording) return;
+        resetRecordingUi();
+        voiceResult.release();
+        if (voiceController != null) voiceController.finish();
+    }
+
     private void stopRecording() {
+        voiceResult.cancel();
+        stopVoiceRecognition();
+        resetRecordingUi();
+    }
+
+    private void resetRecordingUi() {
+        cancelVoiceCountdown();
         if (!isVoiceRecording) return;
         isVoiceRecording = false;
-        cancelVoiceCountdown();
         stopWaveAnimation();
         triggerHaptic(btnVoiceStartStop, HapticFeedbackConstants.VIRTUAL_KEY);
-        stopVoiceRecognition();
-
         animateVoiceButton(false);
         radarVM.setRecording(false);
         enterVoiceIdleState();
@@ -897,6 +1010,7 @@ public class MainActivity extends AppCompatActivity
             @Override
             public void flipCamera(View source) {
                 source.animate().rotationBy(180).setDuration(300).start();
+                latestEmotionResult = null;
                 if (cameraController != null) cameraController.flipCamera();
             }
 
@@ -927,7 +1041,7 @@ public class MainActivity extends AppCompatActivity
                     return;
                 }
                 if (isVoiceRecording) {
-                    stopRecording();
+                    finishRecording();
                 } else {
                     startVoicePageRecording();
                 }
@@ -959,8 +1073,17 @@ public class MainActivity extends AppCompatActivity
 
             @Override
             public void dialHotline() {
-                startActivity(new Intent(Intent.ACTION_DIAL,
-                        Uri.parse("tel:" + Constants.HOTLINE_NUMBER)));
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(MainActivity.this)
+                        .setMessage("打开系统拨号界面？是否拨出由你决定。")
+                        .setNegativeButton(R.string.dialog_cancel, null)
+                        .setPositiveButton("打开拨号界面", (d, w) -> {
+                            try {
+                                startActivity(new Intent(Intent.ACTION_DIAL,
+                                        Uri.parse("tel:" + Constants.HOTLINE_NUMBER)));
+                            } catch (android.content.ActivityNotFoundException ignored) {
+                                showUserMessage("设备没有可用的拨号应用。");
+                            }
+                        }).show();
             }
         }).bind(btnCloseBreath, btnCallHotline);
     }
@@ -978,7 +1101,7 @@ public class MainActivity extends AppCompatActivity
         // 显示结果卡片
         int displayScore = FaceCaptureScorePolicy.displayScore(r.weightedScore);
         tvCaptureScore.setText(String.valueOf(displayScore));
-        tvCaptureEmotions.setText("① " + r.prob1 + "\n② " + r.prob2 + "\n③ " + r.prob3);
+        tvCaptureEmotions.setText(getString(R.string.capture_ranked, r.prob1, r.prob2, r.prob3));
         cardFaceResult.setVisibility(View.VISIBLE);
         cardFaceResult.setAlpha(0f);
         cardFaceResult.setScaleX(0.85f);
@@ -1001,6 +1124,7 @@ public class MainActivity extends AppCompatActivity
     }
 
     private void closeCameraOverlay() {
+        latestEmotionResult = null;
         if (cameraController != null) cameraController.release();
         if (llRppgDisplay != null) llRppgDisplay.setVisibility(View.GONE);
         layoutCameraMode.animate().cancel();
@@ -1055,7 +1179,19 @@ public class MainActivity extends AppCompatActivity
     // 设置变更回调 (供 SettingsFragment 调用)
     // ═══════════════════════════════════════════════════════════════
     public void onTtsSettingChanged(boolean enabled) { updateTtsState(enabled); }
-    public void onApiKeyChanged(String newKey) { deepSeekClient.setApiKey(newKey); }
+    public void stopAiPresentation() {
+        radarVM.clearAiResponse();
+        if (radarFragment != null) radarFragment.stopTyping();
+        if (tts != null) tts.stop();
+    }
+
+    public void clearHistory() {
+        aiSession().cancelActiveRequests();
+        stopAiPresentation();
+        backgroundExecutor.execute(dbHelper::clearAllRecords);
+    }
+
+    public AiSession aiSession() { return AppResources.get(this).ai; }
     public void onEmotionCalibrationChanged(String profileValue) {
         if (faceAnalyzer != null) {
             faceAnalyzer.setCalibrationProfile(
@@ -1067,23 +1203,23 @@ public class MainActivity extends AppCompatActivity
 
     /** B1: 为手动记录提供 AI 情绪解读 */
     public void requestManualMoodAnalysis(String moodDetail) {
-        // 简化调用：将心情详情作为"话语"传给 AI，面部和环境信息用占位符
+        if (!aiSession().allowed()) {
+            showUserMessage(getString(R.string.ai_local_hint));
+            return;
+        }
         deepSeekClient.call("手动记录 情绪分析", moodDetail, "手动记录", "室内环境");
     }
 
-    public void requestWeeklyAiFeedback(String localReport, String recentDetails,
+    public void requestWeeklyAiFeedback(String localReport,
                                         DeepSeekClient.SimpleAiCallback callback) {
-        AiPromptBuilder.Prompt prompt = AiPromptBuilder.weeklyReport(
-                localReport, recentDetails, deepSeekClient.fetchRecentMemory());
-        deepSeekClient.callPrompt(prompt, "周报", localReport, callback);
+        deepSeekClient.weekly(localReport, callback);
     }
 
     private void requestFaceCaptureAiFeedback(FaceCaptureRecord record) {
+        if (!aiSession().allowed() || !canNavigate()) return;
         String physiologicalContext = currentPhysiologySummary();
         String faceAndPhysiologyDetail = record.detail + "\n生理趋势: " + physiologicalContext;
-        AiPromptBuilder.Prompt prompt = AiPromptBuilder.faceCapture(
-                faceAndPhysiologyDetail, currentLightDesc, deepSeekClient.fetchRecentMemory());
-        deepSeekClient.callPrompt(prompt, "面容分析", faceAndPhysiologyDetail, new DeepSeekClient.SimpleAiCallback() {
+        deepSeekClient.face(faceAndPhysiologyDetail, currentLightDesc, new DeepSeekClient.SimpleAiCallback() {
             @Override
             public void onStarted() {
                 runOnUiThread(() -> showUserMessage("AI 正在解读面容结果..."));
@@ -1091,7 +1227,7 @@ public class MainActivity extends AppCompatActivity
 
             @Override
             public void onResponse(String replyText) {
-                saveToDatabase("AI 面容反馈",
+                saveAiRecord("AI 面容反馈",
                         "面容结果: " + faceAndPhysiologyDetail + "\n回复: " + replyText,
                         record.isPositive);
                 runOnUiThread(() -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(MainActivity.this)
@@ -1145,16 +1281,24 @@ public class MainActivity extends AppCompatActivity
         applyPrivacyMode();
     }
     @Override protected void onPause() {
+        if (voiceController != null && !voiceController.isUsingIntentFallback()) stopRecording();
+        if (layoutCameraMode != null && layoutCameraMode.getVisibility() == View.VISIBLE) {
+            closeCameraOverlay();
+        }
+        if (sosController != null) sosController.cancelCountdown();
         super.onPause();
         if (sensorManager != null) sensorManager.unregisterListener(this);
     }
     @Override protected void onStop() {
+        if (deepSeekClient != null) deepSeekClient.cancel();
+        stopAiPresentation();
         super.onStop();
         // 隐私模式：切后台时自动返回 Radar 页
         if (getSharedPreferences(Constants.PREFS_NAME, MODE_PRIVATE)
                 .getBoolean(Constants.KEY_PRIVACY_MODE, false)) {
-            if (activeFragment != radarFragment && bottomNav != null) {
-                bottomNav.setSelectedItemId(R.id.navRadar);
+            if (bottomNav != null && (activeFragment != radarFragment || pendingNavigation != 0)) {
+                if (canNavigate()) bottomNav.setSelectedItemId(R.id.navRadar);
+                else pendingNavigation = R.id.navRadar;
             }
         }
     }
@@ -1193,12 +1337,9 @@ public class MainActivity extends AppCompatActivity
     // ═══════════════════════════════════════════════════════════════
     // 相机 + 面容分析
     // ═══════════════════════════════════════════════════════════════
-    private void setupVisualEngine() {
-        if (cameraController != null) cameraController.setupVisualEngine();
-    }
-
     private void startCamera() {
         showReferenceHrvDisplay();
+        latestEmotionResult = null;
         if (cameraController != null) cameraController.startCamera();
     }
 
@@ -1206,7 +1347,6 @@ public class MainActivity extends AppCompatActivity
         if (!CameraSessionPolicy.shouldStart(checkCameraPermission(), true)) {
             return;
         }
-        setupVisualEngine();
         startCamera();
     }
 
@@ -1219,6 +1359,7 @@ public class MainActivity extends AppCompatActivity
     }
 
     private void handleVoiceResult(String text, VoiceFeatureAnalyzer.Result features) {
+        if (!canNavigate()) return;
         if (text.isEmpty()) {
             radarVM.setVoiceNotHeard();
             return;
@@ -1234,8 +1375,11 @@ public class MainActivity extends AppCompatActivity
         // 温和语速解读 — 供 UI 展示，不发往 AI
         String gentleHint = VoiceFeatureAnalyzer.gentleDescription(features);
         radarVM.setVoiceGentleHint(gentleHint);
+        if (layoutVoiceMode.getVisibility() != View.VISIBLE) openVoiceOverlay();
         enterVoiceResultState(text, gentleHint);
-        deepSeekClient.call(currentFaceTop3Desc, text, features.summary, currentLightDesc);
+        if (aiSession().allowed()) {
+            deepSeekClient.call(currentFaceTop3Desc, text, features.summary, currentLightDesc);
+        }
     }
 
 
@@ -1292,17 +1436,18 @@ public class MainActivity extends AppCompatActivity
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
                 showUserMessage("麦克风权限已开启，现在可以对语音按钮说话了");
             } else {
-                showUserMessage("需要麦克风权限才能使用语音功能，请在系统设置中开启");
+                if (results.length > 0) explainDenial(Manifest.permission.RECORD_AUDIO);
             }
         } else if (requestCode == Constants.PERM_CAMERA) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
                 onFaceCardClicked();
             } else {
-                showUserMessage("未获得相机权限，你仍可使用手动记录和语音倾诉");
+                if (cameraController != null) cameraController.release();
+                if (results.length > 0) explainDenial(Manifest.permission.CAMERA);
             }
         } else if (requestCode == Constants.PERM_SMS && results.length > 0
                 && results[0] == PackageManager.PERMISSION_GRANTED) {
-            showUserMessage("SOS 短信权限已就绪，请再次触发 SOS 发送求助短信");
+            showUserMessage("短信权限已开启。再次进入 SOS 并确认后才会发送。");
         } else if (requestCode == Constants.PERM_SMS) {
             showUserMessage("未获得短信权限，SOS 将只启动呼吸干预，不会发送短信");
         }
@@ -1374,7 +1519,7 @@ public class MainActivity extends AppCompatActivity
             llRppgDisplay.setVisibility(View.VISIBLE);
             tvRppgBpm.setText(result.bpmText());
             if (tvRppgHrv != null) {
-                tvRppgHrv.setText(result.hrvText() + " · 置信度 " + result.confidenceText());
+                tvRppgHrv.setText(getString(R.string.hrv_confidence, result.hrvText(), result.confidenceText()));
             }
             if (result.confidence > 0.6f) {
                 tvRppgQuality.setText("信号好");
@@ -1417,6 +1562,29 @@ public class MainActivity extends AppCompatActivity
         latestRppgResult = null;
     }
 
+    private void explainDenial(String permission) {
+        boolean camera = Manifest.permission.CAMERA.equals(permission);
+        boolean retry = RuntimePermissionPolicy.afterDenial(
+                ActivityCompat.shouldShowRequestPermissionRationale(this, permission))
+                == RuntimePermissionPolicy.Denial.RETRY;
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(camera ? "相机未开启" : "麦克风未开启")
+                .setMessage((camera ? "相机用于在本机分析面容。" : "麦克风用于通过系统语音服务转写文字。")
+                        + (retry ? "你可以重新授权，也可以继续手动记录。" : "如需使用，请到系统设置中开启权限。手动记录仍可使用。"))
+                .setPositiveButton(retry ? "重新授权" : "打开设置", (dialog, which) -> {
+                    if (!retry) {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:" + getPackageName())));
+                        } catch (android.content.ActivityNotFoundException ignored) {
+                            showUserMessage("请在系统设置的应用权限中开启。");
+                        }
+                    } else if (camera) requestCameraPermission();
+                    else requestAudioPermission();
+                })
+                .setNegativeButton("暂不开启", null).show();
+    }
+
     private void showCameraPermissionDialog() {
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle("需要相机权限")
@@ -1429,7 +1597,8 @@ public class MainActivity extends AppCompatActivity
     private void showUserMessage(String message) {
         if (message == null || message.trim().isEmpty() || isFinishing()) return;
         View rootView = findViewById(android.R.id.content);
-        Snackbar snackbar = Snackbar.make(rootView, message, Snackbar.LENGTH_LONG);
+        Snackbar snackbar = Snackbar.make(rootView, message, Snackbar.LENGTH_LONG)
+                .setTextColor(getColor(R.color.tide_on_cta));
         if (bottomNav != null && bottomNav.getVisibility() == View.VISIBLE) {
             snackbar.setAnchorView(bottomNav);
         }
@@ -1445,8 +1614,6 @@ public class MainActivity extends AppCompatActivity
 
     private void loadPreferences() {
         SharedPreferences prefs = getSharedPreferences(Constants.PREFS_NAME, MODE_PRIVATE);
-        String apiKey = secureStorage().get(Constants.KEY_API_KEY, Constants.DEFAULT_API_KEY);
-        deepSeekClient.setApiKey(apiKey);
         radarVM.setTtsIcon(prefs.getBoolean(Constants.KEY_TTS, Constants.DEFAULT_TTS)
                 ? R.drawable.ic_tts_on : R.drawable.ic_tts_off);
         if (faceAnalyzer != null) {
@@ -1465,6 +1632,12 @@ public class MainActivity extends AppCompatActivity
         if (prefs.getBoolean(Constants.KEY_HAPTIC, Constants.DEFAULT_HAPTIC) && view != null) {
             view.performHapticFeedback(feedbackConstant);
         }
+    }
+
+    private void saveAiRecord(String type, String detail, boolean positive) {
+        AiSession ai = aiSession();
+        EmoDatabaseHelper database = dbHelper;
+        ai.enqueueWrite(backgroundExecutor, () -> database.saveRecord(type, detail, positive));
     }
 
     private void saveToDatabase(String type, String detail, boolean positive) {
@@ -1523,12 +1696,14 @@ public class MainActivity extends AppCompatActivity
     }
 
     @Override protected void onDestroy() {
+        if (deepSeekClient != null) deepSeekClient.cancel();
         super.onDestroy();
+        cancelVoiceCountdown();
         if (breathingEngine != null) breathingEngine.stop();
         if (breathingHaptic != null) breathingHaptic.stop();
         if (tts != null) { tts.stop(); tts.shutdown(); }
-        if (backgroundExecutor != null) backgroundExecutor.shutdown();
         if (cameraController != null) cameraController.release();
+        cameraExecutor.shutdown();
         if (voiceController != null) voiceController.stop();
         if (sensorManager != null) sensorManager.unregisterListener(this);
     }

@@ -9,8 +9,8 @@
         <!-- 统一中英文界面字形；缺失字形仍由 Android 系统安全回退。 -->
         <item name="android:fontFamily">@font/xinjing_sans</item>
         <!-- Primary -->
-        <item name="colorPrimary">@color/md_theme_light_primary</item>
-        <item name="colorOnPrimary">@color/md_theme_light_onPrimary</item>
+        <item name="colorPrimary">@color/tide_cta</item>
+        <item name="colorOnPrimary">@color/tide_on_cta</item>
         <item name="colorPrimaryContainer">@color/md_theme_light_primaryContainer</item>
         <item name="colorOnPrimaryContainer">@color/md_theme_light_onPrimaryContainer</item>
         <!-- Secondary -->
@@ -31,10 +31,10 @@
         <!-- Background / Surface -->
         <item name="android:colorBackground">@color/md_theme_light_background</item>
         <item name="colorOnBackground">@color/md_theme_light_onBackground</item>
-        <item name="colorSurface">@color/md_theme_light_surface</item>
-        <item name="colorOnSurface">@color/md_theme_light_onSurface</item>
+        <item name="colorSurface">@color/tide_group</item>
+        <item name="colorOnSurface">@color/glass_ink</item>
         <item name="colorSurfaceVariant">@color/md_theme_light_surfaceVariant</item>
-        <item name="colorOnSurfaceVariant">@color/md_theme_light_onSurfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/glass_ink_soft</item>
         <!-- Surface Container M3 层级 -->
         <item name="colorSurfaceContainerLowest">@color/md_theme_light_surfaceContainerLowest</item>
         <item name="colorSurfaceContainerLow">@color/md_theme_light_surfaceContainerLow</item>
@@ -70,7 +70,7 @@
 
     <!-- Splash Screen (Android 12+) -->
     <style name="Theme.EmoScope.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/md_theme_light_surface</item>
+        <item name="windowSplashScreenBackground">@color/tide_group</item>
         <item name="postSplashScreenTheme">@style/Theme.EmoScope</item>
     </style>
 
@@ -80,14 +80,14 @@
     </style>
 
     <style name="ThemeOverlay.EmoScope.BottomNav" parent="">
-        <item name="colorSurface">@color/md_theme_light_surface</item>
+        <item name="colorSurface">@color/tide_group</item>
         <item name="android:elevation">0dp</item>
     </style>
 
     <!-- 全局 Material 对话框：柔和表面、清晰文字、统一紫色操作。 -->
     <style name="ThemeOverlay.EmoScope.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="shapeAppearance">@style/ShapeAppearance.EmoScope.Dialog</item>
-        <item name="colorSurface">@color/md_theme_light_surface</item>
+        <item name="colorSurface">@color/tide_group</item>
         <item name="colorOnSurface">@color/glass_ink</item>
         <item name="colorPrimary">@color/glass_violet</item>
         <item name="materialAlertDialogTitleTextStyle">@style/TextAppearance.EmoScope.Dialog.Title</item>
@@ -99,11 +99,11 @@
     <style name="Widget.EmoScope.DialogButton.Primary" parent="Widget.Material3.Button.TextButton.Dialog">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="backgroundTint">@color/glass_violet</item>
-        <item name="android:textColor">@android:color/white</item>
+        <item name="backgroundTint">@color/tide_cta</item>
+        <item name="android:textColor">@color/tide_on_cta</item>
         <item name="android:textStyle">bold</item>
         <item name="shapeAppearance">@style/ShapeAppearance.EmoScope.DialogAction</item>
-        <item name="android:minHeight">40dp</item>
+        <item name="android:minHeight">48dp</item>
     </style>
 
     <style name="Widget.EmoScope.DialogButton.Secondary" parent="Widget.Material3.Button.TextButton.Dialog">
@@ -123,7 +123,7 @@
 
     <style name="Widget.EmoScope.Snackbar" parent="Widget.Material3.Snackbar">
         <item name="backgroundTint">@color/glass_ink</item>
-        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textColor">@color/tide_on_cta</item>
         <item name="shapeAppearance">@style/ShapeAppearance.EmoScope.DialogAction</item>
     </style>
 

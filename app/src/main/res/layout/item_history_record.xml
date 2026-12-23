@@ -12,32 +12,32 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:minHeight="72dp"
         android:background="@drawable/bg_history_item_card">
 
         <View
-            android:id="@+id/moodStripe"
+            android:id="@+id/moodStripe" android:visibility="gone"
             android:layout_width="4dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:layout_gravity="start"
             android:background="@color/positive_green" />
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="22dp"
+            android:paddingStart="16dp" android:paddingTop="12dp" android:paddingBottom="12dp"
             android:paddingEnd="16dp">
 
             <ImageView
                 android:id="@+id/moodDot"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_history_icon_positive"
-                android:contentDescription="情绪"
-                android:padding="12dp"
+                android:contentDescription="@string/tidal_emotion"
+                android:padding="8dp"
                 android:src="@drawable/ic_mood_smile"
                 app:tint="@color/positive_green" />
 
@@ -48,7 +48,7 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
 
-                <TextView
+                <TextView android:includeFontPadding="false"
                     android:id="@+id/tvHistoryTime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -56,7 +56,7 @@
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
-                <TextView
+                <TextView android:includeFontPadding="false"
                     android:id="@+id/tvHistoryDetail"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -66,12 +66,12 @@
                     android:textColor="@color/positive_green"
                     android:textSize="17sp"
                     android:textStyle="bold" />
-            </LinearLayout>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/recordPreview" android:textColor="@color/glass_ink_soft" android:textSize="14sp" android:fontFeatureSettings="tnum" android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false"></TextView></LinearLayout>
 
             <ImageView
                 android:layout_width="30dp"
                 android:layout_height="30dp"
-                android:contentDescription="查看详情"
+                android:contentDescription="@string/tidal_detail"
                 android:padding="4dp"
                 android:src="@drawable/ic_arrow_right"
                 app:tint="@color/glass_ink_muted" />

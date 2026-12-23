@@ -29,7 +29,7 @@
     <string name="dialog_contact_title">设置紧急联络人</string>
     <string name="dialog_save">保存</string>
     <string name="dialog_api_title">配置 DeepSeek API Key</string>
-    <string name="dialog_api_message">请输入您的 DeepSeek API Key：</string>
+    <string name="dialog_api_message">密钥加密保存在本机。保存或更换后需单独授权。默认使用 DeepSeek Flash 非思考模式，最多输出 200 个 token。</string>
     <string name="dialog_bind">确认</string>
     <string name="dialog_sensitivity_title">应激阻断灵敏度</string>
     <string name="dialog_sensitivity_opt_high">高（容易触发阻断）</string>
@@ -57,10 +57,6 @@
 
     <!-- AI -->
     <string name="ai_connecting">AI 模型连接中…</string>
-    <string name="ai_no_api_key">请先在「控制」页面配置 DeepSeek API Key</string>
-    <string name="ai_consent_required">请先在「我的」页面确认 AI 数据使用说明</string>
-    <string name="ai_busy">AI 引擎处理中，请稍后…</string>
-    <string name="ai_request_failed">AI 连接失败，请检查网络或 API Key 余额</string>
 
     <!-- 权限 -->
     <string name="perm_sms_title">需要短信权限</string>
@@ -70,10 +66,9 @@
     <string name="perm_sms_granted">SOS 短信权限已就绪</string>
 
     <!-- 历史页面 -->
-    <string name="history_no_memory">暂无情绪记录</string>
 
     <!-- 心情摘要 -->
-    <string name="mood_loading">实时情绪 · 检测中</string>
+    <string name="mood_loading">正在检测情绪</string>
 
     <!-- 声纹分析 -->
     <string name="voice_not_heard">未检测到语音，请长按底部按钮重试</string>
@@ -119,12 +114,12 @@
     <string name="voice_tap_to_stop">点击停止录音</string>
 
     <!-- SOS 倒计时 -->
-    <string name="sos_countdown_title">即将触发紧急干预</string>
-    <string name="sos_countdown_message">将在 %d 秒后发送求助短信并启动呼吸练习</string>
+    <string name="sos_countdown_title">需要一点帮助吗？</string>
+    <string name="sos_countdown_message">%d 秒后选择呼吸练习。只有明确确认后才会发送短信。</string>
     <string name="sos_cancel_now">立即取消</string>
 
     <!-- 情绪评分 -->
-    <string name="mood_score_format">情绪评分 · %d分</string>
+    <string name="mood_score_format">参考分 %d</string>
 
     <!-- 快速记录 -->
     <string name="mood_picker_title">记录此刻的感受</string>
@@ -143,9 +138,9 @@
     <string name="export_json_export">导出完整备份</string>
     <string name="export_json_import">导入备份恢复</string>
     <string name="export_json_success">备份已保存到 Download/心镜/</string>
-    <string name="import_json_success">数据恢复成功，共 %d 条记录</string>
+    <string name="import_json_success">已追加 %d 条记录（含重复项）</string>
     <string name="import_json_empty">未找到备份文件，请先将 .json 备份文件放入 Download/心镜/</string>
-    <string name="import_json_confirm">导入将覆盖现有记录，确认继续？</string>
+    <string name="import_json_confirm">将追加最新 JSON 备份中的全部记录，保留现有记录。重复恢复会产生重复记录，是否继续？</string>
 
     <!-- 情绪标签 -->
     <string name="tag_select_title">选择标签</string>
@@ -166,4 +161,173 @@
     <string name="workshop_prediction">情绪趋势回看</string>
     <string name="workshop_gratitude">感恩清单</string>
     <string name="workshop_badges">成就徽章</string>
+    <string name="api_key_set">已配置</string>
+    <string name="ai_consent_label">允许向 DeepSeek 发送 AI 解读数据</string>
+    <string name="ai_disclosure">语音识别文本、手动解读内容或保存的面容与生理线索会发送给 DeepSeek。生成周报时还会发送本周概况及最多三条记录摘要。可随时关闭，关闭后仍能在本机记录和导出。</string>
+    <string name="record_write_failed">未能保存，请检查本机剩余空间后重试。</string>
+    <string name="history_filtered_empty">没有符合筛选条件的记录。请切换日期或取消心情筛选。</string>
+    <string name="history_empty_start">这里还没有记录。\n从一次真实感受开始。</string>
+    <string name="ai_local_hint">当前为本地模式。可在「我的空间」配置密钥并开启 AI 授权。</string>
+    <string name="home_voice_description">由系统将声音转成文字</string>
+    <string name="voice_tap_start">点击说话</string>
+    <string name="history_total_label">总计</string>
+    <string name="history_month_label">30天</string>
+    <string name="history_week_label">7天</string>
+    <string name="ai_status_reply">AI 回应</string>
+    <string name="ai_title_reply">AI 温和回应</string>
+    <string name="ai_status_missing">AI 暂未回应</string>
+    <string name="ai_retry_hint">请检查网络和「我的空间」中的 AI 授权后重试。</string>
+    <string name="voice_provider_hint">识别由系统语音服务提供。配置密钥并授权后可获得 AI 回应。</string>
+    <string name="voice_service_help">语音倾诉会调用当前手机系统自带的语音识别服务。请在系统设置中启用语音输入、语音助手或输入法语音识别；也可以先使用文字记录保存此刻感受。</string>
+    <string name="camera_face_status">%1$s  |  %2$s  |  %3$s</string>
+    <string name="capture_ranked">① %1$s\n② %2$s\n③ %3$s</string>
+    <string name="hrv_confidence">%1$s（置信度 %2$s）</string>
+    <string name="camera_rank_1">① %1$s</string>
+    <string name="camera_rank_2">② %1$s</string>
+    <string name="camera_rank_3">③ %1$s</string>
+    <string name="record_time_type">"%1$s  %2$s"</string>
+    <string name="settings_version_label">心镜 v%1$s</string>
+    <string name="tidal_brand">心镜</string>
+    <string name="tidal_offline">离线可用</string>
+    <string name="tidal_now">此刻</string>
+    <string name="tidal_rhythm">节律</string>
+    <string name="tidal_care">照顾</string>
+    <string name="tidal_settings">设置与隐私</string>
+    <string name="tidal_back">返回</string>
+    <string name="tidal_tts">切换语音播报</string>
+    <string name="tidal_score">参考 %1$d</string>
+    <string name="tidal_ask">此刻感受如何？</string>
+    <string name="tidal_hint">拖动滑块选择感受，再点下方保存</string>
+    <string name="tidal_record">记录此刻</string>
+    <string name="tidal_quick">快速记录</string>
+    <string name="tidal_voice">按住说话</string>
+    <string name="tidal_face">面容分析</string>
+    <string name="tidal_low">低落</string>
+    <string name="tidal_calm">平静</string>
+    <string name="tidal_light">轻盈</string>
+    <string name="tidal_high">愉悦</string>
+    <string name="tidal_sos">SOS 安全支持</string>
+    <string name="tidal_more">更多操作</string>
+    <string name="tidal_spectrum">分布光谱</string>
+    <string name="tidal_line">趋势折线</string>
+    <string name="tidal_all">全部</string>
+    <string name="tidal_week">7 天</string>
+    <string name="tidal_month">30 天</string>
+    <string name="tidal_total">总计</string>
+    <string name="tidal_pos">积极</string>
+    <string name="tidal_neg">关注</string>
+    <string name="tidal_avg">均值</string>
+    <string name="tidal_timeline">最近记录</string>
+    <string name="tidal_empty">记录心情后，就能在这里查看变化</string>
+    <string name="tidal_reset">重置筛选</string>
+    <string name="tidal_breathe">正念呼吸</string>
+    <string name="tidal_breath_hint">盒子呼吸与 4-7-8 练习</string>
+    <string name="tidal_journal">情绪日记</string>
+    <string name="tidal_thanks">感恩清单</string>
+    <string name="tidal_growth">成长与徽章</string>
+    <string name="tidal_report">AI 周报</string>
+    <string name="tidal_insight">今日洞察</string>
+    <string name="tidal_refresh">刷新</string>
+    <string name="tidal_three">3 分钟</string>
+    <string name="tidal_five">5 分钟</string>
+    <string name="tidal_ten">10 分钟</string>
+    <string name="tidal_memory">近 30 天回顾</string>
+    <string name="tidal_concern">常提到：%1$s</string>
+    <string name="tidal_happy">让你开心：%1$s</string>
+    <string name="tidal_unlock">尚未解锁</string>
+    <string name="tidal_scale">调节此刻的感受</string>
+    <string-array name="tidal_bands">
+        <item>很低落</item><item>有些低</item><item>平静</item><item>轻盈</item><item>很愉悦</item>
+    </string-array>
+    <string name="tidal_write">写下今天的感受</string>
+    <string name="tidal_notice">记下值得感谢的小事</string>
+    <string name="tidal_guide">选择练习时长</string>
+    <string name="tidal_review">回顾本周记录</string>
+    <string name="tidal_safe">需要时，联系信任的人</string>
+    <string name="tidal_mode">选择呼吸节奏</string>
+    <string name="tidal_box">盒子呼吸</string>
+    <string name="tidal_four">4-7-8 呼吸</string>
+    <string name="tidal_inhale">缓缓吸气</string>
+    <string name="tidal_hold">屏住呼吸</string>
+    <string name="tidal_exhale">慢慢呼出</string>
+    <string name="tidal_phase">%1$s %2$d 秒</string>
+    <string name="tidal_observe">AI 观察</string>
+    <string name="tidal_profile">私人档案</string>
+    <string name="tidal_profile_hint">私人情绪档案，仅存本机</string>
+    <string name="tidal_edit">编辑</string>
+    <string name="tidal_experience">体验</string>
+    <string name="tidal_goal">关注目标</string>
+    <string name="tidal_habit">建立记录习惯</string>
+    <string name="tidal_change">修改</string>
+    <string name="tidal_security">安全</string>
+    <string name="tidal_privacy_center">隐私与安全中心</string>
+    <string name="tidal_privacy_hint">管理本机数据和隐私设置</string>
+    <string name="tidal_view">查看</string>
+    <string name="tidal_contact">紧急联系人</string>
+    <string name="tidal_unset">未设置</string>
+    <string name="tidal_sensitivity">安全提醒灵敏度</string>
+    <string name="tidal_medium">中等</string>
+    <string name="tidal_biometric">生物识别应用锁</string>
+    <string name="tidal_biometric_hint">打开应用时验证身份</string>
+    <string name="tidal_privacy_mode">隐私模式</string>
+    <string name="tidal_privacy_mode_hint">阻止截图、切换应用后隐藏内容</string>
+    <string name="tidal_clear">清除本机数据</string>
+    <string name="tidal_irreversible">不可恢复</string>
+    <string name="tidal_interaction">交互</string>
+    <string name="tidal_haptic">触觉反馈</string>
+    <string name="tidal_haptic_hint">点击与滑动时轻振提示</string>
+    <string name="tidal_speech">语音播报</string>
+    <string name="tidal_speech_hint">开启后朗读提示与引导</string>
+    <string name="tidal_voice_mode">语音输入方式</string>
+    <string name="tidal_voice_hint">点击或长按开始，最多录制 30 秒</string>
+    <string name="tidal_reminder">提醒</string>
+    <string name="tidal_daily">每日心情提醒</string>
+    <string name="tidal_daily_hint">每天定时提醒你记录状态</string>
+    <string name="tidal_notify_time">提醒时间</string>
+    <string name="tidal_notify_default">20:00</string>
+    <string name="tidal_weekly">每周情绪报告</string>
+    <string name="tidal_weekly_hint">每周回顾你的心情变化</string>
+    <string name="tidal_ai_config">可选 AI 设置</string>
+    <string name="tidal_api_key">DeepSeek API Key</string>
+    <string name="tidal_unconfigured">未配置</string>
+    <string name="tidal_care_motto">照顾自己，从每一次记录开始</string>
+    <string name="tidal_encouragement">慢一点也没关系</string>
+    <string name="tidal_camera_close">关闭相机</string>
+    <string name="tidal_camera_flip">翻转相机</string>
+    <string name="tidal_capture">拍照打分</string>
+    <string name="tidal_camera_hint">轻触圆圈拍照</string>
+    <string name="tidal_unknown">--</string>
+    <string name="tidal_score_unit">/ 100 分</string>
+    <string name="tidal_save">保存记录</string>
+    <string name="tidal_discard">丢弃</string>
+    <string name="tidal_face_status">面容分析状态</string>
+    <string name="tidal_observing">正在分析表情变化…</string>
+    <string name="tidal_heart">♥</string>
+    <string name="tidal_bpm">\u0020BPM</string>
+    <string name="tidal_experimental">实验性</string>
+    <string name="tidal_hrv">HRV 采集中</string>
+    <string name="tidal_voice_close">关闭语音倾诉</string>
+    <string name="tidal_speak">语音倾诉</string>
+    <string name="tidal_speak_help">进入后点按下方按钮，说出此刻的感受。</string>
+    <string name="tidal_voice_toggle">开始或停止语音识别</string>
+    <string name="tidal_voice_start">开始倾诉</string>
+    <string name="tidal_voice_unavailable">暂无法开始倾诉</string>
+    <string name="tidal_text_record">改用文字记录</string>
+    <string name="tidal_voice_help">如何启用语音服务？</string>
+    <string name="tidal_transcript">识别内容</string>
+    <string name="tidal_not_started">还没有开始。</string>
+    <string name="tidal_ai_hint">转写完成后，若已配置密钥并开启授权，可获取 AI 回应。</string>
+    <string name="tidal_slow_inhale">慢慢吸气…</string>
+    <string name="tidal_sent">求助短信已尝试发送</string>
+    <string name="tidal_breath_end">结束呼吸练习</string>
+    <string name="tidal_calm_done">我已平静下来</string>
+    <string name="tidal_helpline">拨打全国援助热线</string>
+    <string name="tidal_phone">电话</string>
+    <string name="tidal_emotion">情绪</string>
+    <string name="tidal_detail">查看详情</string>
+    <string name="tidal_sample">分析样本</string>
+    <string name="tidal_sample_empty">最近 30 天，共 0 条记录</string>
+    <string name="tidal_record_score">%1$s（参考 %2$d）</string>
+    <string name="tidal_record_label">%1$s</string>
+    <string name="tidal_end_meditation">结束练习</string>
 </resources>

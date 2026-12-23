@@ -11,6 +11,12 @@ public final class RuntimePermissionPolicy {
         REQUEST_SYSTEM_PERMISSION
     }
 
+    public enum Denial { RETRY, SETTINGS }
+
+    public static Denial afterDenial(boolean canRequestAgain) {
+        return canRequestAgain ? Denial.RETRY : Denial.SETTINGS;
+    }
+
     private RuntimePermissionPolicy() {
     }
 

@@ -3,12 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_settings_canvas_soft"
+    android:background="@color/tide_settings"
     android:clipToPadding="true"
     android:paddingStart="@dimen/page_horizontal_padding"
     android:paddingTop="@dimen/page_top_padding"
     android:paddingEnd="@dimen/page_horizontal_padding"
-    android:paddingBottom="@dimen/page_bottom_safe_padding"
+    android:paddingBottom="56dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -16,76 +16,17 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- ═══ 页头 ═══ -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="128dp"
-            android:paddingEnd="0dp">
-
-            <TextView
-                android:layout_width="118dp"
-                android:layout_height="118dp"
-                android:layout_gravity="bottom|end"
-                android:alpha="0.08"
-                android:gravity="center"
-                android:importantForAccessibility="no"
-                android:text="☻"
-                android:textColor="@color/glass_violet"
-                android:textSize="52sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="top|end"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="96dp"
-                android:alpha="0.18"
-                android:importantForAccessibility="no"
-                android:text="✦"
-                android:textColor="@color/glass_violet"
-                android:textSize="28sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0"
-                    android:text="我的空间"
-                    android:textColor="@color/glass_ink"
-                    android:textSize="30sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:includeFontPadding="true"
-                    android:letterSpacing="0"
-                    android:lineSpacingExtra="3dp"
-                    android:maxLines="2"
-                    android:paddingEnd="32dp"
-                    android:text="你的记录、边界和陪伴方式，都由你决定"
-                    android:textColor="@color/glass_ink_soft"
-                    android:textSize="15sp" />
-            </LinearLayout>
-        </FrameLayout>
-
+        <LinearLayout android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp"><ImageView android:layout_width="48dp" android:layout_height="48dp" android:id="@+id/closeSettings" android:padding="12dp" android:src="@drawable/tide_back" app:tint="@color/glass_ink" android:contentDescription="@string/tidal_back" ></ImageView><TextView android:includeFontPadding="false" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="@color/glass_ink" android:textSize="25sp" android:fontFeatureSettings="tnum"  android:text="@string/tidal_settings" android:textStyle="bold"></TextView></LinearLayout>
         <!-- ═══ 私人档案 ═══ -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnPersonalProfile"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="112dp"
+            android:minHeight="84dp"
             android:layout_marginBottom="@dimen/section_spacing"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="@android:color/transparent"
+            app:cardBackgroundColor="@color/tide_group" app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
@@ -93,7 +34,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="96dp"
-                android:background="@drawable/bg_settings_banner"
+
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="20dp"
@@ -102,7 +43,7 @@
                 <ImageView
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_settings_icon_purple"
+                    android:background="@drawable/tide_pill"
                     android:contentDescription="@null"
                     android:padding="11dp"
                     android:src="@drawable/ic_mood_neutral"
@@ -117,10 +58,11 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0"
-                        android:text="私人档案"
+                        android:text="@string/tidal_profile"
                         android:textColor="@color/glass_ink"
                         android:textSize="19sp"
                         android:textStyle="bold" />
@@ -131,20 +73,20 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:ellipsize="end"
-                        android:includeFontPadding="true"
+                        android:includeFontPadding="false"
                         android:letterSpacing="0"
                         android:lineSpacingExtra="2dp"
-                        android:maxLines="3"
-                        android:text="我 · 私人情绪档案 · 本机保存"
+                        android:text="@string/tidal_profile_hint"
                         android:textColor="@color/glass_ink_soft"
                         android:textSize="13sp" />
                 </LinearLayout>
 
                 <TextView
+                    android:includeFontPadding="false"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0"
-                    android:text="编辑"
+                    android:text="@string/tidal_edit"
                     android:textColor="@color/glass_violet"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -161,12 +103,13 @@
 
         <!-- ═══ 体验 ═══ -->
         <TextView
+            android:includeFontPadding="false"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
             android:layout_marginBottom="14dp"
             android:letterSpacing="0"
-            android:text="体验"
+            android:text="@string/tidal_experience"
             android:textColor="@color/glass_violet"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -174,17 +117,21 @@
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnFocusGoal"
             android:layout_width="match_parent"
-            android:layout_height="80dp"
+            android:layout_height="wrap_content"
+            android:minHeight="80dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="@android:color/transparent"
+            app:cardBackgroundColor="@color/tide_group" app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_settings_panel_glass"
+                android:layout_height="wrap_content"
+                android:minHeight="72dp"
+
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="20dp">
@@ -192,7 +139,7 @@
                 <ImageView
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:background="@drawable/bg_settings_icon_purple"
+                    android:background="@drawable/tide_pill"
                     android:contentDescription="@null"
                     android:padding="11dp"
                     android:src="@drawable/ic_workshop_prediction"
@@ -208,8 +155,9 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
                         android:letterSpacing="0"
-                        android:text="关注目标"
+                        android:text="@string/tidal_goal"
                         android:textColor="@color/glass_ink"
                         android:textSize="17sp"
                         android:textStyle="bold" />
@@ -218,19 +166,20 @@
                         android:id="@+id/tvCurrentGoal"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:paddingBottom="12dp"
+                        android:layout_marginTop="6dp"
+                        android:includeFontPadding="false"
                         android:letterSpacing="0"
-                        android:text="建立记录习惯"
+                        android:text="@string/tidal_habit"
                         android:textColor="@color/glass_ink_soft"
                         android:textSize="13sp" />
                 </LinearLayout>
 
                 <TextView
+                    android:includeFontPadding="false"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0"
-                    android:text="修改"
+                    android:text="@string/tidal_change"
                     android:textColor="@color/glass_violet"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -247,34 +196,38 @@
 
         <!-- ═══ 安全 ═══ -->
         <TextView
+            android:includeFontPadding="false"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
             android:layout_marginBottom="14dp"
             android:letterSpacing="0"
-            android:text="安全"
-            android:textColor="@color/glass_rose"
+            android:text="@string/tidal_security"
+            android:textColor="?attr/colorError"
             android:textSize="20sp"
             android:textStyle="bold" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="@android:color/transparent"
+            app:cardBackgroundColor="@color/tide_group" app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_settings_panel_glass"
+
                 android:orientation="vertical">
 
                 <!-- 隐私与安全中心 -->
                 <LinearLayout
                     android:id="@+id/btnPrivacyCenter"
                     android:layout_width="match_parent"
-                    android:layout_height="88dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="88dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -284,7 +237,7 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_red"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="10dp"
                         android:src="@drawable/ic_settings"
@@ -299,30 +252,33 @@
                         android:paddingVertical="8dp">
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0"
-                            android:text="隐私与安全中心"
+                            android:text="@string/tidal_privacy_center"
                             android:textColor="@color/glass_ink"
                             android:textSize="17sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:paddingBottom="10dp"
                             android:letterSpacing="0"
-                            android:text="管理本地数据与安全边界"
+                            android:text="@string/tidal_privacy_hint"
                             android:textColor="@color/glass_ink_soft"
                             android:textSize="13sp" />
                     </LinearLayout>
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0"
-                        android:text="查看"
+                        android:text="@string/tidal_view"
                         android:textColor="@color/glass_violet"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -347,7 +303,10 @@
                 <LinearLayout
                     android:id="@+id/btnSetContact"
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -357,31 +316,33 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_red"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="10dp"
                         android:src="@drawable/ic_phone"
                         app:tint="@color/glass_rose" />
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:layout_weight="1"
                         android:letterSpacing="0"
-                        android:text="紧急联系人"
+                        android:text="@string/tidal_contact"
                         android:textColor="@color/glass_ink"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:id="@+id/tvCurrentContact"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="middle"
                         android:maxWidth="100dp"
                         android:singleLine="true"
-                        android:text="未设置"
+                        android:text="@string/tidal_unset"
                         android:textColor="@color/glass_ink_soft"
                         android:textSize="14sp" />
 
@@ -405,7 +366,10 @@
                 <LinearLayout
                     android:id="@+id/btnSetSensitivity"
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -415,28 +379,30 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_red"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="10dp"
                         android:src="@drawable/ic_notification"
                         app:tint="@color/glass_rose" />
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:layout_weight="1"
                         android:letterSpacing="0"
-                        android:text="安全提醒灵敏度"
+                        android:text="@string/tidal_sensitivity"
                         android:textColor="@color/glass_ink"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:id="@+id/tvCurrentSensitivity"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="中等"
+                        android:text="@string/tidal_medium"
                         android:textColor="@color/glass_ink_soft"
                         android:textSize="14sp" />
 
@@ -459,7 +425,10 @@
                 <!-- 生物识别应用锁 -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="20dp">
@@ -467,7 +436,7 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_red"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="11dp"
                         android:src="@drawable/ic_settings"
@@ -482,21 +451,23 @@
                         android:paddingVertical="4dp">
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0"
-                            android:text="生物识别应用锁"
+                            android:text="@string/tidal_biometric"
                             android:textColor="@color/glass_ink"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:paddingBottom="14dp"
                             android:letterSpacing="0"
-                            android:text="进入 App 时验证身份"
+                            android:text="@string/tidal_biometric_hint"
                             android:textColor="@color/glass_ink_soft"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -517,7 +488,10 @@
                 <!-- 隐私模式 -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="20dp">
@@ -525,7 +499,7 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_red"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="10dp"
                         android:src="@drawable/ic_mood_smile"
@@ -540,21 +514,23 @@
                         android:paddingVertical="4dp">
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0"
-                            android:text="隐私模式"
+                            android:text="@string/tidal_privacy_mode"
                             android:textColor="@color/glass_ink"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:paddingBottom="14dp"
                             android:letterSpacing="0"
-                            android:text="阻止截图、切换应用后隐藏内容"
+                            android:text="@string/tidal_privacy_mode_hint"
                             android:textColor="@color/glass_ink_soft"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -576,7 +552,10 @@
                 <LinearLayout
                     android:id="@+id/btnClearLocalData"
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -586,28 +565,30 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_red"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="11dp"
                         android:src="@drawable/ic_close"
                         app:tint="@color/danger_red" />
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:layout_weight="1"
                         android:letterSpacing="0"
-                        android:text="清除本机数据"
+                        android:text="@string/tidal_clear"
                         android:textColor="@color/danger_red"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0"
-                        android:text="不可恢复"
+                        android:text="@string/tidal_irreversible"
                         android:textColor="@color/glass_ink_soft"
                         android:textSize="13sp" />
 
@@ -624,12 +605,13 @@
 
         <!-- ═══ 交互 ═══ -->
         <TextView
+            android:includeFontPadding="false"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
             android:layout_marginBottom="14dp"
             android:letterSpacing="0"
-            android:text="交互"
+            android:text="@string/tidal_interaction"
             android:textColor="@color/glass_blue"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -637,20 +619,23 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="@android:color/transparent"
+            app:cardBackgroundColor="@color/tide_group" app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_settings_panel_glass"
+
                 android:orientation="vertical">
 
                 <!-- 触觉反馈 -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="20dp">
@@ -658,7 +643,7 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_blue"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="11dp"
                         android:src="@drawable/ic_settings"
@@ -673,21 +658,23 @@
                         android:paddingVertical="4dp">
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0"
-                            android:text="触觉反馈"
+                            android:text="@string/tidal_haptic"
                             android:textColor="@color/glass_ink"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:letterSpacing="0"
                             android:paddingBottom="14dp"
-                            android:text="操作时给予振动反馈"
+                            android:text="@string/tidal_haptic_hint"
                             android:textColor="@color/glass_ink_soft"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -708,7 +695,10 @@
                 <!-- 语音播报 -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="20dp">
@@ -716,7 +706,7 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_blue"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="11dp"
                         android:src="@drawable/ic_tts_on"
@@ -731,21 +721,23 @@
                         android:paddingVertical="4dp">
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0"
-                            android:text="语音播报"
+                            android:text="@string/tidal_speech"
                             android:textColor="@color/glass_ink"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:letterSpacing="0"
                             android:paddingBottom="14dp"
-                            android:text="朗读提示与引导内容"
+                            android:text="@string/tidal_speech_hint"
                             android:textColor="@color/glass_ink_soft"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -766,7 +758,10 @@
                 <!-- 语音输入方式 -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="20dp">
@@ -774,7 +769,7 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_blue"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="11dp"
                         android:src="@drawable/ic_mic"
@@ -789,21 +784,23 @@
                         android:paddingVertical="4dp">
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0"
-                            android:text="语音输入方式"
+                            android:text="@string/tidal_voice_mode"
                             android:textColor="@color/glass_ink"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:letterSpacing="0"
                             android:paddingBottom="14dp"
-                            android:text="点击或长按开始，最多录制 30 秒"
+                            android:text="@string/tidal_voice_hint"
                             android:textColor="@color/glass_ink_soft"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -818,33 +815,37 @@
 
         <!-- ═══ 提醒 ═══ -->
         <TextView
+            android:includeFontPadding="false"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
             android:layout_marginBottom="14dp"
             android:letterSpacing="0"
-            android:text="提醒"
-            android:textColor="@color/glass_mint"
+            android:text="@string/tidal_reminder"
+            android:textColor="@color/positive_green"
             android:textSize="20sp"
             android:textStyle="bold" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="@android:color/transparent"
+            app:cardBackgroundColor="@color/tide_group" app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_settings_panel_glass"
+
                 android:orientation="vertical">
 
                 <!-- 每日心情提醒 -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="20dp">
@@ -852,7 +853,7 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_green"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="11dp"
                         android:src="@drawable/ic_notification"
@@ -867,21 +868,23 @@
                         android:paddingVertical="4dp">
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0"
-                            android:text="每日心情提醒"
+                            android:text="@string/tidal_daily"
                             android:textColor="@color/glass_ink"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:letterSpacing="0"
                             android:paddingBottom="14dp"
-                            android:text="每天定时提醒你记录状态"
+                            android:text="@string/tidal_daily_hint"
                             android:textColor="@color/glass_ink_soft"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -903,7 +906,10 @@
                 <LinearLayout
                     android:id="@+id/btnNotifyTime"
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
@@ -913,28 +919,30 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_green"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="11dp"
                         android:src="@drawable/ic_time_afternoon"
                         app:tint="@color/glass_mint" />
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="16dp"
                         android:layout_weight="1"
                         android:letterSpacing="0"
-                        android:text="提醒时间"
+                        android:text="@string/tidal_notify_time"
                         android:textColor="@color/glass_ink"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:id="@+id/tvNotifyTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="20:00"
+                        android:text="@string/tidal_notify_default"
                         android:textColor="@color/glass_ink_soft"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -958,7 +966,10 @@
                 <!-- 每周情绪报告 -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="80dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="20dp">
@@ -966,7 +977,7 @@
                     <ImageView
                         android:layout_width="44dp"
                         android:layout_height="44dp"
-                        android:background="@drawable/bg_settings_icon_green"
+                        android:background="@drawable/tide_pill"
                         android:contentDescription="@null"
                         android:padding="11dp"
                         android:src="@drawable/ic_history"
@@ -981,21 +992,23 @@
                         android:paddingVertical="4dp">
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:letterSpacing="0"
-                            android:text="每周情绪报告"
+                            android:text="@string/tidal_weekly"
                             android:textColor="@color/glass_ink"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:includeFontPadding="false"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:paddingBottom="14dp"
                             android:letterSpacing="0"
-                            android:text="每周生成温和的记录回顾"
+                            android:text="@string/tidal_weekly_hint"
                             android:textColor="@color/glass_ink_soft"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -1010,12 +1023,13 @@
 
         <!-- ═══ 可选 AI 设置 ═══ -->
         <TextView
+            android:includeFontPadding="false"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="32dp"
             android:layout_marginBottom="14dp"
             android:letterSpacing="0"
-            android:text="可选 AI 设置"
+            android:text="@string/tidal_ai_config"
             android:textColor="@color/glass_ink_soft"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -1023,17 +1037,21 @@
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnSetApiKey"
             android:layout_width="match_parent"
-            android:layout_height="80dp"
+            android:layout_height="wrap_content"
+            android:minHeight="80dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="@android:color/transparent"
+            app:cardBackgroundColor="@color/tide_group" app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_settings_panel_glass"
+                android:layout_height="wrap_content"
+                android:minHeight="72dp"
+
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="20dp">
@@ -1041,7 +1059,7 @@
                 <ImageView
                     android:layout_width="44dp"
                     android:layout_height="44dp"
-                    android:background="@drawable/bg_settings_icon_purple"
+                    android:background="@drawable/tide_pill"
                     android:contentDescription="@null"
                     android:padding="11dp"
                     android:src="@drawable/ic_settings"
@@ -1055,15 +1073,17 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0"
-                        android:text="DeepSeek API Key"
+                        android:text="@string/tidal_api_key"
                         android:textColor="@color/glass_ink"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
+                        android:includeFontPadding="false"
                         android:id="@+id/tvCurrentApiKey"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -1071,16 +1091,17 @@
                         android:ellipsize="middle"
                         android:maxWidth="180dp"
                         android:singleLine="true"
-                        android:text="未配置"
+                        android:text="@string/tidal_unconfigured"
                         android:textColor="@color/glass_ink_soft"
                         android:textSize="13sp" />
                 </LinearLayout>
 
                 <TextView
+                    android:includeFontPadding="false"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:letterSpacing="0"
-                    android:text="修改"
+                    android:text="@string/tidal_change"
                     android:textColor="@color/glass_violet"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -1095,13 +1116,21 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchAiConsent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:saveEnabled="false"
+            android:text="@string/ai_consent_label" />
+
         <!-- ═══ 底部鼓励卡 ═══ -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
             android:minHeight="100dp"
-            android:background="@drawable/bg_settings_banner"
+
             android:padding="18dp">
 
             <LinearLayout
@@ -1112,22 +1141,24 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:includeFontPadding="false"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:letterSpacing="0"
-                    android:text="照顾自己，从每一次记录开始"
+                    android:text="@string/tidal_care_motto"
                     android:textColor="@color/glass_ink"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:includeFontPadding="false"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:gravity="center"
                     android:letterSpacing="0"
-                    android:text="你已经做得很好了 🌱"
+                    android:text="@string/tidal_encouragement"
                     android:textColor="@color/glass_ink_soft"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -1135,15 +1166,16 @@
         </FrameLayout>
 
         <TextView
+            android:includeFontPadding="false"
             android:id="@+id/tvAppVersion"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="40dp"
-            android:alpha="0.65"
+            android:alpha="1"
             android:gravity="center"
             android:letterSpacing="0"
             android:paddingBottom="32dp"
-            android:text="心镜"
+            android:text="@string/tidal_brand"
             android:textColor="@color/glass_ink_muted"
             android:textSize="12sp" />
     </LinearLayout>

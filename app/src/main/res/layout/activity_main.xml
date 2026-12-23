@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_liquid_canvas">
+    android:background="@drawable/tide_canvas">
 
     <!-- ═══════════════════════════════════════════════════════════
          Fragment 容器 — 承载 3 个页面 (Radar / History / Settings)
@@ -36,8 +36,8 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnCloseCamera"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginStart="20dp"
             android:layout_marginTop="48dp"
             app:cardBackgroundColor="@color/overlay_dark_30"
@@ -50,13 +50,13 @@
                 android:layout_height="match_parent"
                 android:padding="12dp"
                 android:src="@drawable/ic_close"
-                android:contentDescription="关闭相机" />
+                android:contentDescription="@string/tidal_camera_close" />
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnFlipCamera"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="20dp"
             android:layout_marginTop="48dp"
             app:cardBackgroundColor="@color/overlay_dark_30"
@@ -69,7 +69,7 @@
                 android:layout_height="match_parent"
                 android:padding="11dp"
                 android:src="@drawable/ic_flip"
-                android:contentDescription="翻转相机" />
+                android:contentDescription="@string/tidal_camera_flip" />
         </com.google.android.material.card.MaterialCardView>
 
         <!-- 拍照打分按钮 — 核心交互 -->
@@ -93,14 +93,14 @@
                 android:layout_height="match_parent"
                 android:padding="16dp"
                 android:src="@drawable/ic_face_scan"
-                android:contentDescription="拍照打分"
+                android:contentDescription="@string/tidal_capture"
                 app:tint="#FFFFFF" />
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="轻触圆圈拍照"
+            android:text="@string/tidal_camera_hint"
             android:textColor="@color/overlay_white_90"
             android:textSize="14sp"
             android:textStyle="bold"
@@ -132,14 +132,14 @@
                     android:id="@+id/tvCaptureScore"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="--"
+                    android:text="@string/tidal_unknown"
                     android:textColor="@color/glass_ink"
                     android:textSize="52sp"
                     android:textStyle="bold" />
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="/ 100 分"
+                    android:text="@string/tidal_score_unit"
                     android:textColor="@color/glass_ink_soft"
                     android:textSize="14sp" />
                 <TextView
@@ -159,27 +159,27 @@
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/btnSaveCapture"
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
                         android:clickable="true"
                         android:focusable="true"
-                        app:cardBackgroundColor="@color/glass_ink"
+                        app:cardBackgroundColor="@color/tide_cta"
                         app:cardElevation="0dp"
                         app:shapeAppearance="?attr/shapeAppearanceMediumComponent">
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:gravity="center"
-                            android:text="保存记录"
-                            android:textColor="#FFFFFF"
+                            android:text="@string/tidal_save"
+                            android:textColor="@color/tide_on_cta"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </com.google.android.material.card.MaterialCardView>
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/btnDiscardCapture"
                         android:layout_width="0dp"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:clickable="true"
@@ -191,7 +191,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:gravity="center"
-                            android:text="丢弃"
+                            android:text="@string/tidal_discard"
                             android:textColor="@color/glass_ink_soft"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -205,7 +205,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="96dp"
-            app:cardBackgroundColor="@color/overlay_white_90"
+            app:cardBackgroundColor="@color/tide_nav"
             app:shapeAppearance="?attr/shapeAppearanceMediumComponent"
             app:cardElevation="2dp"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -227,12 +227,12 @@
                         android:layout_height="40dp"
                         android:src="@drawable/ic_face_scan"
                         android:layout_marginEnd="12dp"
-                        android:contentDescription="面容分析状态" />
+                        android:contentDescription="@string/tidal_face_status" />
                     <TextView
                         android:id="@+id/tvCameraFaceState"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="正在观察面部表情..."
+                        android:text="@string/tidal_observing"
                         android:textColor="@color/glass_ink"
                         android:textSize="13sp"
                         android:textStyle="bold"/>
@@ -249,7 +249,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="♥"
+                        android:text="@string/tidal_heart"
                         android:textColor="@color/danger_red"
                         android:textSize="16sp"
                         android:layout_marginEnd="6dp" />
@@ -257,14 +257,14 @@
                         android:id="@+id/tvRppgBpm"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="--"
+                        android:text="@string/tidal_unknown"
                         android:textColor="@color/glass_ink"
                         android:textSize="20sp"
                         android:textStyle="bold" />
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text=" BPM"
+                        android:text="@string/tidal_bpm"
                         android:textColor="@color/glass_ink_soft"
                         android:textSize="12sp"
                         android:layout_marginEnd="10dp" />
@@ -275,9 +275,20 @@
                         android:background="@drawable/filter_pill"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="2dp"
-                        android:text="实验性"
+                        android:text="@string/tidal_experimental"
                         android:textColor="@color/glass_ink_soft"
-                        android:textSize="10sp" />
+                        android:textSize="12sp" />
+                    <TextView
+                        android:id="@+id/tvRppgHrv"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="@string/tidal_hrv"
+                        android:textColor="@color/glass_ink_soft"
+                        android:textSize="12sp" />
                 </LinearLayout>
                 <TextView
                     android:id="@+id/tvCameraProb1"
@@ -316,7 +327,7 @@
         android:id="@+id/layoutVoiceMode"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:background="@drawable/bg_home_canvas"
+        android:background="@drawable/tide_canvas"
         android:elevation="55dp"
         android:fitsSystemWindows="true"
         android:visibility="gone"
@@ -325,8 +336,8 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnCloseVoice"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginStart="20dp"
             android:layout_marginTop="48dp"
             android:clickable="true"
@@ -336,13 +347,13 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:shapeAppearance="?attr/shapeAppearanceMediumComponent"
-            app:strokeColor="@color/deco_outline_variant"
+            app:strokeColor="@color/glass_stroke"
             app:strokeWidth="1dp">
 
             <ImageView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:contentDescription="关闭语音倾诉"
+                android:contentDescription="@string/tidal_voice_close"
                 android:padding="13dp"
                 android:src="@drawable/ic_close"
                 app:tint="@color/glass_ink" />
@@ -366,7 +377,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:text="语音倾诉"
+                android:text="@string/tidal_speak"
                 android:textColor="@color/glass_ink"
                 android:textSize="34sp"
                 android:textStyle="bold" />
@@ -378,7 +389,7 @@
                 android:layout_marginTop="12dp"
                 android:gravity="center"
                 android:lineSpacingExtra="4dp"
-                android:text="进入后点按下方按钮，说出此刻的感受。"
+                android:text="@string/tidal_speak_help"
                 android:textColor="@color/glass_ink_soft"
                 android:textSize="16sp" />
 
@@ -414,20 +425,20 @@
                         android:layout_gravity="center"
                         android:clickable="true"
                         android:focusable="true"
-                        app:cardBackgroundColor="@color/home_entry_voice_soft"
+                        app:cardBackgroundColor="@color/glass_violet_soft"
                         app:cardElevation="0dp"
                         app:shapeAppearance="?attr/shapeAppearanceLargeComponent"
-                        app:strokeColor="@color/deco_outline_variant"
+                        app:strokeColor="@color/glass_stroke"
                         app:strokeWidth="1dp">
 
                         <ImageView
                             android:id="@+id/ivVoiceMic"
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
-                            android:contentDescription="开始或停止语音识别"
+                            android:contentDescription="@string/tidal_voice_toggle"
                             android:padding="34dp"
                             android:src="@drawable/ic_mic"
-                            app:tint="@color/home_entry_voice" />
+                            app:tint="@color/glass_violet" />
                     </com.google.android.material.card.MaterialCardView>
                 </FrameLayout>
 
@@ -436,8 +447,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
-                    android:text="开始倾诉"
-                    android:textColor="@color/home_entry_voice"
+                    android:text="@string/tidal_voice_start"
+                    android:textColor="@color/glass_violet"
                     android:textSize="18sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -458,6 +469,7 @@
                     android:layout_marginTop="20dp">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:alpha="0.35"
@@ -473,7 +485,7 @@
                     android:layout_height="50dp"
                     android:layout_marginTop="20dp"
                     android:enabled="false"
-                    android:text="暂无法开始倾诉"
+                    android:text="@string/tidal_voice_unavailable"
                     android:textColor="@color/glass_ink_muted"
                     android:textSize="16sp"
                     app:backgroundTint="@color/glass_panel_strong"
@@ -485,7 +497,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="50dp"
                     android:layout_marginTop="16dp"
-                    android:text="改用文字记录"
+                    android:text="@string/tidal_text_record"
                     android:textColor="@color/glass_violet"
                     android:textSize="15sp"
                     app:cornerRadius="28dp"
@@ -499,7 +511,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:padding="12dp"
-                    android:text="如何启用语音服务？"
+                    android:text="@string/tidal_voice_help"
                     android:textColor="@color/glass_ink_soft"
                     android:textSize="14sp" />
             </LinearLayout>
@@ -512,7 +524,7 @@
                 app:cardBackgroundColor="@color/glass_panel"
                 app:cardElevation="0dp"
                 app:shapeAppearance="?attr/shapeAppearanceLargeComponent"
-                app:strokeColor="@color/deco_outline_variant"
+                app:strokeColor="@color/glass_stroke"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -525,7 +537,7 @@
                         android:id="@+id/tvVoiceInfoTitle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="识别内容"
+                        android:text="@string/tidal_transcript"
                         android:textColor="@color/glass_ink"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -536,7 +548,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:lineSpacingExtra="5dp"
-                        android:text="还没有开始。"
+                        android:text="@string/tidal_not_started"
                         android:textColor="@color/glass_ink_soft"
                         android:textSize="16sp" />
 
@@ -546,7 +558,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="4dp"
-                        android:text="识别完成后，如果你已配置 AI Key，可以获得一段温和回应。"
+                        android:text="@string/tidal_ai_hint"
                         android:textColor="@color/glass_ink_muted"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -590,7 +602,7 @@
             android:id="@+id/tvBreathText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="慢慢吸气..."
+            android:text="@string/tidal_slow_inhale"
             android:textColor="#FFFFFF"
             android:textSize="36sp"
             android:textStyle="bold"
@@ -610,7 +622,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="已向紧急联系人发送求助短信"
+                android:text="@string/tidal_sent"
                 android:textColor="@color/overlay_white_50"
                 android:textSize="11sp"
                 android:layout_marginBottom="20dp"/>
@@ -619,7 +631,7 @@
                 android:id="@+id/btnCloseBreath"
                 android:layout_width="200dp"
                 android:layout_height="50dp"
-                android:contentDescription="结束呼吸练习"
+                android:contentDescription="@string/tidal_breath_end"
                 app:cardBackgroundColor="@color/overlay_white_20"
                 app:shapeAppearance="?attr/shapeAppearanceMediumComponent"
                 app:cardElevation="0dp">
@@ -627,7 +639,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:text="我已平静下来"
+                    android:text="@string/tidal_calm_done"
                     android:textColor="#FFFFFF"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -637,7 +649,7 @@
                 android:id="@+id/btnCallHotline"
                 android:layout_width="200dp"
                 android:layout_height="50dp"
-                android:contentDescription="拨打全国援助热线"
+                android:contentDescription="@string/tidal_helpline"
                 android:layout_marginTop="12dp"
                 app:cardBackgroundColor="?attr/colorError"
                 app:shapeAppearance="?attr/shapeAppearanceMediumComponent"
@@ -651,12 +663,12 @@
                         android:layout_width="18dp"
                         android:layout_height="18dp"
                         android:src="@drawable/ic_phone"
-                        android:contentDescription="电话" />
+                        android:contentDescription="@string/tidal_phone" />
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:text="拨打全国援助热线"
+                        android:text="@string/tidal_helpline"
                         android:textColor="#FFFFFF"
                         android:textSize="15sp"
                         android:textStyle="bold"/>

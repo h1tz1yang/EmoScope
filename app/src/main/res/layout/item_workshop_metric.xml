@@ -24,7 +24,7 @@
         android:layout_weight="1"
         android:gravity="center_vertical"
         android:letterSpacing="0"
-        android:text="分析样本"
+        android:text="@string/tidal_sample"
         android:textColor="@color/glass_ink_soft"
         android:textSize="15sp" />
 
@@ -34,7 +34,7 @@
         android:layout_height="match_parent"
         android:gravity="center_vertical|end"
         android:letterSpacing="0"
-        android:text="最近 30 天，共 0 条记录"
+        android:text="@string/tidal_sample_empty"
         android:textColor="@color/glass_ink"
         android:textSize="15sp" />
 </LinearLayout>

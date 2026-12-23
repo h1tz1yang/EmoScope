@@ -28,6 +28,6 @@ public final class FaceCaptureRecord {
     }
 
     public String successMessage() {
-        return "已保存 · 情绪评分 " + displayScore + "/100";
+        return "已保存，参考分 " + displayScore + "/100";
     }
 }

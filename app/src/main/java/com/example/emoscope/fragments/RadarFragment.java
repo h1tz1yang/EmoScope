@@ -1,5 +1,8 @@
 package com.example.emoscope.fragments;
 
+import com.example.emoscope.MainActivity;
+import com.example.emoscope.MoodOrbView;
+import com.example.emoscope.MoodSpectrumPolicy;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -19,12 +22,9 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.emoscope.R;
+import com.example.emoscope.Constants;
 import com.example.emoscope.viewmodels.RadarViewModel;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
-import java.util.Locale;
 
 /**
  * 首页 — 只保留快速记录、语音倾诉、面容分析三个核心入口。
@@ -36,7 +36,9 @@ public class RadarFragment extends Fragment {
         void onSOSClicked();
         void onTtsToggled();
         void onVoiceButtonPressed();
+        void onVoicePageRequested();
         void onVoiceButtonReleased();
+        void onVoiceButtonCancelled();
         void onQuickMoodClicked();
         void onDailyCareSecondaryClicked();
     }
@@ -45,11 +47,10 @@ public class RadarFragment extends Fragment {
     private RadarViewModel vm;
 
     // ── 视图 ──
-    private ImageView tvTtsIcon, ivGreetingIcon;
-    private TextView tvDateTop, tvDynamicGreeting, tvAiTyping, btnSpeakMain;
+    private ImageView tvTtsIcon;
+    private TextView tvAiTyping, btnSpeakMain;
     private CardView cvSOS, cvAiResponse;
 
-    private static final SimpleDateFormat SDF_DATE_TOP = new SimpleDateFormat("M月d日 EEEE", Locale.CHINESE);
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -72,8 +73,39 @@ public class RadarFragment extends Fragment {
         bindViews(view);
         observeViewModel();
         setupClickListeners(view);
-        setDynamicGreetingAndDate();
-        animateCardsEntrance(view);
+
+        MainActivity host = (MainActivity) requireActivity();
+        view.findViewById(R.id.avatarNow).setOnClickListener(v -> host.openSettings());
+        MoodOrbView orb = view.findViewById(R.id.moodOrb);
+        android.widget.SeekBar scale = view.findViewById(R.id.moodScale);
+        scale.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) { }
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int value, boolean user) {
+                renderMood(view, orb, value);
+            }
+        });
+        renderMood(view, orb, scale.getProgress());
+        view.findViewById(R.id.recordMood).setOnClickListener(v ->
+                host.showQuickMoodDialog(scale.getProgress()));
+        orb.setOnClickListener(v -> host.onQuickMoodClicked());
+        orb.setOnLongClickListener(v -> {
+            if (tapMode()) host.onVoicePageRequested();
+            else {
+                v.setActivated(true);
+                host.onVoiceButtonPressed();
+            }
+            return true;
+        });
+        orb.setOnTouchListener((v, event) -> {
+            if (v.isActivated() && (event.getActionMasked() == MotionEvent.ACTION_UP
+                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL)) {
+                v.setActivated(false);
+                if (event.getActionMasked() == MotionEvent.ACTION_UP) host.onVoiceButtonReleased();
+                else host.onVoiceButtonCancelled();
+            }
+            return false;
+        });
     }
 
     @Override
@@ -84,9 +116,6 @@ public class RadarFragment extends Fragment {
 
     // ═══════════════════════════ bindViews ═══════════════════════════
     private void bindViews(View v) {
-        tvDateTop = v.findViewById(R.id.tvDateTop);
-        tvDynamicGreeting = v.findViewById(R.id.tvDynamicGreeting);
-        ivGreetingIcon = v.findViewById(R.id.ivGreetingIcon);
         tvAiTyping = v.findViewById(R.id.tvAiTyping);
         btnSpeakMain = v.findViewById(R.id.btnSpeakMain);
         tvTtsIcon = v.findViewById(R.id.tvTtsIcon);
@@ -112,11 +141,27 @@ public class RadarFragment extends Fragment {
         vm.getTtsIcon().observe(getViewLifecycleOwner(), tvTtsIcon::setImageResource);
 
         vm.getVoiceButtonText().observe(getViewLifecycleOwner(), text -> {
-            if (text != null) btnSpeakMain.setText(text);
+            if (text != null) updateVoiceLabel(text);
         });
     }
 
     // ═══════════════════════════ 点击事件 ═══════════════════════════
+    private boolean tapMode() {
+        return requireContext().getSharedPreferences(Constants.PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(Constants.KEY_VOICE_CLICK_MODE, Constants.DEFAULT_VOICE_CLICK_MODE);
+    }
+
+    private void updateVoiceLabel(String text) {
+        if (tapMode()) btnSpeakMain.setText(R.string.voice_tap_start);
+        else if ("按住说话".equals(text)) btnSpeakMain.setText(R.string.tidal_voice);
+        else btnSpeakMain.setText(text);
+    }
+
+    @Override public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && btnSpeakMain != null) updateVoiceLabel(vm.getVoiceButtonText().getValue());
+    }
+
     private void setupClickListeners(View v) {
         // SOS 点击绑定到整个卡片区域（含图标和文字）
         v.findViewById(R.id.cvSOS).setOnClickListener(view -> {
@@ -131,9 +176,7 @@ public class RadarFragment extends Fragment {
         v.findViewById(R.id.cvFaceAnalysis).setOnClickListener(view -> {
             if (callback != null) callback.onFaceCardClicked();
         });
-        v.findViewById(R.id.btnOpenFaceCamera).setOnClickListener(view -> {
-            if (callback != null) callback.onFaceCardClicked();
-        });
+
 
         v.findViewById(R.id.btnQuickMood).setOnClickListener(view -> {
             if (callback != null) callback.onQuickMoodClicked();
@@ -149,15 +192,21 @@ public class RadarFragment extends Fragment {
 
         // 语音按钮 — 长按说话，松手停止，带波纹特效
         View btnContainer = v.findViewById(R.id.btnContainerMain);
+        btnContainer.setOnClickListener(view -> {
+            if (callback != null) callback.onVoicePageRequested();
+        });
         btnContainer.setOnTouchListener((view, event) -> {
+            if (tapMode()) return false;
             switch (event.getAction()) {
                 case android.view.MotionEvent.ACTION_DOWN:
                     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     if (callback != null) callback.onVoiceButtonPressed();
                     return true;
                 case android.view.MotionEvent.ACTION_UP:
-                case android.view.MotionEvent.ACTION_CANCEL:
                     if (callback != null) callback.onVoiceButtonReleased();
+                    return true;
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (callback != null) callback.onVoiceButtonCancelled();
                     return true;
             }
             return false;
@@ -165,63 +214,54 @@ public class RadarFragment extends Fragment {
     }
 
     // ═══════════════════════════ 问候 + 打卡 ═════════════════════════
-    private void setDynamicGreetingAndDate() {
-        tvDateTop.setText(SDF_DATE_TOP.format(new Date()));
-        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        String greeting;
-        int iconRes;
-        if (hour >= 0 && hour < 6) { greeting = getString(R.string.greeting_night); iconRes = R.drawable.ic_time_night; }
-        else if (hour >= 6 && hour < 11) { greeting = getString(R.string.greeting_morning); iconRes = R.drawable.ic_time_morning; }
-        else if (hour >= 11 && hour < 14) { greeting = getString(R.string.greeting_noon); iconRes = R.drawable.ic_time_noon; }
-        else if (hour >= 14 && hour < 18) { greeting = getString(R.string.greeting_afternoon); iconRes = R.drawable.ic_time_afternoon; }
-        else if (hour >= 18 && hour < 24) { greeting = getString(R.string.greeting_evening); iconRes = R.drawable.ic_time_evening; }
-        else { greeting = getString(R.string.greeting_default); iconRes = R.drawable.ic_time_afternoon; }
-        tvDynamicGreeting.setText(greeting);
-        if (ivGreetingIcon != null) ivGreetingIcon.setImageResource(iconRes);
+    private final android.os.Handler typing = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    public void stopTyping() {
+        typing.removeCallbacksAndMessages(null);
+        if (tvAiTyping != null) tvAiTyping.setText("");
     }
 
-    // ═══════════════════════════ 公开方法 ═══════════════════════════
+    @Override public void onDestroyView() {
+        stopTyping();
+        tvAiTyping = btnSpeakMain = null;
+        tvTtsIcon = null;
+        cvSOS = cvAiResponse = null;
+        super.onDestroyView();
+    }
+
     public void showTypewriterEffect(String text) {
-        if (tvAiTyping == null) return;
+        stopTyping();
+        if (tvAiTyping == null || text == null || text.isEmpty()) return;
         tvAiTyping.setText("");
         final int[] index = {0};
         final long delay = 20;
-        final android.os.Handler handler = new android.os.Handler(requireActivity().getMainLooper());
-        handler.post(new Runnable() {
+        typing.post(new Runnable() {
             @Override
             public void run() {
                 if (index[0] < text.length() && tvAiTyping != null) {
                     tvAiTyping.append(String.valueOf(text.charAt(index[0])));
                     index[0]++;
-                    handler.postDelayed(this, delay);
+                    typing.postDelayed(this, delay);
                 }
             }
         });
     }
 
-    private void animateCardsEntrance(View root) {
-        int[] cardIds = {
-            R.id.btnQuickMood, R.id.btnContainerMain, R.id.cvFaceAnalysis
-        };
-        for (int i = 0; i < cardIds.length; i++) {
-            View card = root.findViewById(cardIds[i]);
-            if (card != null && card.getVisibility() == View.VISIBLE) {
-                card.setTranslationY(30f);
-                card.setAlpha(0f);
-                card.animate()
-                    .translationY(0f)
-                    .alpha(1f)
-                    .setDuration(350)
-                    .setStartDelay(100L * i)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                    .start();
-            }
-        }
+    private void renderMood(View root, MoodOrbView orb, int progress) {
+        MoodSpectrumPolicy mood = new MoodSpectrumPolicy(progress);
+        orb.setMood(mood);
+        boolean night = (getResources().getConfiguration().uiMode & 48) == 32;
+        android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
+        glow.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        glow.setGradientCenter(.5f, .36f);
+        glow.setGradientRadius(getResources().getDisplayMetrics().widthPixels * .85f);
+        glow.setColors(new int[]{((night ? mood.dark : mood.light) & 0xffffff) | 0x35000000, 0});
+        root.setBackground(glow);
     }
 
     public RadarViewModel getViewModel() { return vm; }
 
     public void refreshDailyLoop() {
-        setDynamicGreetingAndDate();
+        if (btnSpeakMain != null) updateVoiceLabel(vm.getVoiceButtonText().getValue());
     }
 }

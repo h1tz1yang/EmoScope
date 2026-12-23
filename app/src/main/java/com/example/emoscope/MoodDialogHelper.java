@@ -4,7 +4,6 @@ import android.content.Context;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -28,6 +27,11 @@ public final class MoodDialogHelper {
     public static void showMoodPicker(Context context, boolean showTags,
                                       boolean showNote, String title,
                                       MoodPickerCallback callback) {
+        showMoodPicker(context, showTags, showNote, -1, title, callback);
+    }
+
+    public static void showMoodPicker(Context context, boolean showTags, boolean showNote,
+                                      int initial, String title, MoodPickerCallback callback) {
         int horizontalPadding = dp(context, 24);
         int itemSpacing = dp(context, 8);
 
@@ -44,7 +48,7 @@ public final class MoodDialogHelper {
         prompt.setTextSize(15);
         prompt.setTextColor(MaterialColors.getColor(context,
                 com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
-        content.addView(prompt);
+        if (context.getResources().getConfiguration().fontScale < 1.4f) content.addView(prompt);
 
         LinearLayout grid = new LinearLayout(context);
         grid.setOrientation(LinearLayout.VERTICAL);
@@ -53,13 +57,14 @@ public final class MoodDialogHelper {
         gridParams.setMargins(0, dp(context, 12), 0, 0);
         content.addView(grid, gridParams);
 
-        final int[] selectedIndex = {-1};
-        for (int row = 0; row < 2; row++) {
+        final int[] selectedIndex = {initial};
+        int columns = context.getResources().getConfiguration().fontScale >= 1.4f ? 2 : 4;
+        for (int row = 0; row < 8 / columns; row++) {
             LinearLayout rowLayout = new LinearLayout(context);
             rowLayout.setOrientation(LinearLayout.HORIZONTAL);
             rowLayout.setGravity(android.view.Gravity.CENTER);
-            for (int column = 0; column < 4; column++) {
-                int index = row * 4 + column;
+            for (int column = 0; column < columns; column++) {
+                int index = row * columns + column;
                 LinearLayout item = new LinearLayout(context);
                 item.setOrientation(LinearLayout.VERTICAL);
                 item.setGravity(android.view.Gravity.CENTER);
@@ -69,9 +74,12 @@ public final class MoodDialogHelper {
                 item.setContentDescription(Constants.MANUAL_MOOD_LABELS[index]);
                 item.setBackgroundColor(0x00000000);
 
-                ImageView icon = new ImageView(context);
-                icon.setImageResource(Constants.MANUAL_MOOD_ICONS[index]);
-                icon.setLayoutParams(new LinearLayout.LayoutParams(dp(context, 40), dp(context, 40)));
+                TextView icon = new TextView(context);
+                icon.setText(Constants.MANUAL_MOOD_EMOJIS[index]);
+                icon.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 32);
+                icon.setGravity(android.view.Gravity.CENTER);
+                icon.setIncludeFontPadding(false);
+                icon.setLayoutParams(new LinearLayout.LayoutParams(dp(context, 44), dp(context, 44)));
 
                 TextView label = new TextView(context);
                 label.setText(Constants.MANUAL_MOOD_LABELS[index]);
@@ -92,6 +100,7 @@ public final class MoodDialogHelper {
                     }
                     item.setBackgroundResource(R.drawable.filter_pill_selected);
                 });
+                if (index == initial) item.setBackgroundResource(R.drawable.filter_pill_selected);
                 item.addView(icon);
                 item.addView(label);
                 rowLayout.addView(item, new LinearLayout.LayoutParams(0,
@@ -140,6 +149,8 @@ public final class MoodDialogHelper {
                 TextView tagView = new TextView(context);
                 tagView.setText(tag);
                 tagView.setTextSize(11);
+                tagView.setMinimumHeight(dp(context, 48));
+                tagView.setGravity(android.view.Gravity.CENTER);
                 tagView.setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6));
                 tagView.setClickable(true);
                 tagView.setBackgroundResource(R.drawable.filter_pill);

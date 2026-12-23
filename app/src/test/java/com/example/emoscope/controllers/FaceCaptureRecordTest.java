@@ -17,7 +17,7 @@ public class FaceCaptureRecordTest {
         assertEquals("面容快照 | 情绪评分 80 | ①开心 60% ②平静 25% ③惊讶 15%",
                 record.detail);
         assertTrue(record.isPositive);
-        assertEquals("已保存 · 情绪评分 80/100", record.successMessage());
+        assertEquals("已保存，参考分 80/100", record.successMessage());
     }
 
     @Test

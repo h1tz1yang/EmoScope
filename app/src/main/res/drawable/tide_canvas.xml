@@ -1,0 +1,4 @@
+<?xml version="1.0" ?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <gradient android:angle="270" android:startColor="@color/glass_canvas" android:endColor="@color/glass_canvas_warm"/>
+</shape>

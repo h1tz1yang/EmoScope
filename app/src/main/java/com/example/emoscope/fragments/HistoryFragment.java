@@ -71,10 +71,19 @@ public class HistoryFragment extends Fragment {
     private TextView tvHistoryEmpty, tvChartEmpty, tvStatTotal, tvStatPos, tvStatNeg, tvStatAvg;
     private FrameLayout chartContainer;
     private View filterAll, filterWeek, filterMonth, btnHistoryEmptyRecord;
-    private ImageView filterPos, filterWarn;
+    private TextView filterPos, filterWarn, chartTitle, chartSwitch;
+    private boolean line;
+    private List<Float> values = Collections.emptyList();
+    private List<String> dates = Collections.emptyList();
     private TextView tvNotifyTime; // 可能为 null（在 settings 中）
 
     private static final SimpleDateFormat SDF_DAY = new SimpleDateFormat("MM-dd", Locale.getDefault());
+
+    private void postToView(Runnable update) {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            if (isAdded() && getView() != null && !getParentFragmentManager().isStateSaved()) update.run();
+        });
+    }
 
     @Override
     public void onAttach(@NonNull Context context) {
@@ -99,9 +108,22 @@ public class HistoryFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         vm = new ViewModelProvider(requireActivity()).get(HistoryViewModel.class);
 
+        if (savedInstanceState != null) {
+            vm.setMoodFilter(savedInstanceState.getInt("moodFilter"));
+            vm.setDateFilter(savedInstanceState.getInt("dateFilter"));
+        }
+        line = savedInstanceState != null && savedInstanceState.getBoolean("line");
         bindViews(view);
+        view.findViewById(R.id.avatarRhythm).setOnClickListener(v -> ((MainActivity) requireActivity()).openSettings());
+        chartTitle = view.findViewById(R.id.chartTitle);
+        chartSwitch = view.findViewById(R.id.chartSwitch);
+        chartSwitch.setOnClickListener(v -> {
+            line = !line;
+            renderChart();
+        });
         setupRecyclerView();
         setupFilters(view);
+        paintFilters();
         setupMoreMenu(view);
         setupSwipeRefresh();
         observeViewModel();
@@ -113,7 +135,13 @@ public class HistoryFragment extends Fragment {
         rvHistory = v.findViewById(R.id.rvHistory);
         tvHistoryEmpty = v.findViewById(R.id.tvHistoryEmpty);
         btnHistoryEmptyRecord = v.findViewById(R.id.btnHistoryEmptyRecord);
-        btnHistoryEmptyRecord.setOnClickListener(view -> showManualMoodDialog());
+        btnHistoryEmptyRecord.setOnClickListener(view -> {
+            if (filtered()) {
+                vm.setMoodFilter(0);
+                filterAll.performClick();
+                paintFilters();
+            } else showManualMoodDialog();
+        });
         tvChartEmpty = v.findViewById(R.id.tvChartEmpty);
         tvStatTotal = v.findViewById(R.id.tvStatTotal);
         tvStatPos = v.findViewById(R.id.tvStatPos);
@@ -125,16 +153,44 @@ public class HistoryFragment extends Fragment {
         filterMonth = v.findViewById(R.id.filterMonth);
         filterPos = v.findViewById(R.id.filterPositive);
         filterWarn = v.findViewById(R.id.filterWarning);
-        filterPos.setColorFilter(MaterialColors.getColor(requireContext(),
-                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
-        filterWarn.setColorFilter(MaterialColors.getColor(requireContext(),
-                com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
+    }
+
+    @Override public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("line", line);
+        out.putInt("moodFilter", vm.getMoodFilter().getValue());
+        out.putInt("dateFilter", vm.getDateFilter().getValue());
+    }
+
+    private boolean filtered() {
+        return !Integer.valueOf(0).equals(vm.getMoodFilter().getValue())
+                || !Integer.valueOf(0).equals(vm.getDateFilter().getValue());
+    }
+
+    private void renderChart() {
+        chartTitle.setText(line ? R.string.tidal_line : R.string.tidal_spectrum);
+        chartSwitch.setText(line ? R.string.tidal_spectrum : R.string.tidal_line);
+        chartContainer.removeAllViews();
+        tvChartEmpty.setVisibility(values.isEmpty() ? View.VISIBLE : View.GONE);
+        if (!values.isEmpty()) chartContainer.addView(line
+                ? new EmoLineChartView(requireContext(), values, dates)
+                : new com.example.emoscope.MoodSpectrumChartView(requireContext(), dates, values));
+    }
+
+    private void paintFilters() {
+        int mood = vm.getMoodFilter().getValue() == null ? 0 : vm.getMoodFilter().getValue();
+        filterPos.setBackgroundResource(mood == 1 ? R.drawable.bg_history_filter_selected : R.drawable.tide_pill);
+        filterWarn.setBackgroundResource(mood == 2 ? R.drawable.bg_history_filter_selected : R.drawable.tide_pill);
+        int date = vm.getDateFilter().getValue() == null ? 0 : vm.getDateFilter().getValue();
+        if (date == 2) updateFilterUI(filterWeek, filterAll, filterMonth);
+        else if (date == 3) updateFilterUI(filterMonth, filterWeek, filterAll);
+        else updateFilterUI(filterAll, filterWeek, filterMonth);
     }
 
     private void setupRecyclerView() {
         rvHistory.setLayoutManager(new LinearLayoutManager(getContext()));
         rvHistory.setHasFixedSize(true);
-        historyAdapter = new HistoryAdapter();
+        historyAdapter = new HistoryAdapter(this::showManualMoodAiPrompt);
         rvHistory.setAdapter(historyAdapter);
     }
 
@@ -149,6 +205,12 @@ public class HistoryFragment extends Fragment {
         });
         vm.getIsEmpty().observe(getViewLifecycleOwner(), empty -> {
             boolean isEmpty = Boolean.TRUE.equals(empty);
+            if (isEmpty) {
+                boolean filtered = !Integer.valueOf(0).equals(vm.getMoodFilter().getValue())
+                        || !Integer.valueOf(0).equals(vm.getDateFilter().getValue());
+                ((TextView) btnHistoryEmptyRecord).setText(filtered ? R.string.tidal_reset : R.string.tidal_record);
+                tvHistoryEmpty.setText(filtered ? R.string.history_filtered_empty : R.string.history_empty_start);
+            }
             tvHistoryEmpty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
             btnHistoryEmptyRecord.setVisibility(HistoryEmptyStatePolicy.shouldShowRecordAction(isEmpty)
                     ? View.VISIBLE : View.GONE);
@@ -182,30 +244,21 @@ public class HistoryFragment extends Fragment {
             int current = vm.getMoodFilter().getValue() != null ? vm.getMoodFilter().getValue() : 0;
             int next = (current == 1) ? 0 : 1;
             vm.setMoodFilter(next);
-            filterPos.setColorFilter(next == 1
-                    ? requireContext().getColor(R.color.positive_green)
-                    : MaterialColors.getColor(requireContext(), com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
-            filterWarn.setColorFilter(MaterialColors.getColor(requireContext(),
-                    com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
+            paintFilters();
             loadHistoryData();
         });
         filterWarn.setOnClickListener(view -> {
             int current = vm.getMoodFilter().getValue() != null ? vm.getMoodFilter().getValue() : 0;
             int next = (current == 2) ? 0 : 2;
             vm.setMoodFilter(next);
-            filterWarn.setColorFilter(next == 2
-                    ? MaterialColors.getColor(requireContext(), com.google.android.material.R.attr.colorError, 0)
-                    : MaterialColors.getColor(requireContext(), com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
-            filterPos.setColorFilter(MaterialColors.getColor(requireContext(),
-                    com.google.android.material.R.attr.colorOnSurfaceVariant, 0));
+            paintFilters();
             loadHistoryData();
         });
     }
 
     private void updateFilterUI(View selected, View... others) {
         selected.setBackgroundResource(R.drawable.bg_history_filter_selected);
-        ((TextView) selected).setTextColor(MaterialColors.getColor(requireContext(),
-                com.google.android.material.R.attr.colorPrimary, 0));
+        ((TextView) selected).setTextColor(requireContext().getColor(R.color.glass_violet));
         for (View v : others) {
             v.setBackgroundColor(0x00000000);
             ((TextView) v).setTextColor(MaterialColors.getColor(requireContext(),
@@ -280,18 +333,28 @@ public class HistoryFragment extends Fragment {
     private void showManualMoodDialog() {
         MoodDialogHelper.showMoodPicker(requireContext(), true, true,
                 getString(R.string.mood_picker_title), (index, label, tag, note) -> {
-                    String detail = "心情: " + label;
+                    String detail = getString(R.string.tidal_record_label, label);
                     if (!tag.isEmpty()) {
                         detail += " #" + tag;
                     }
                     if (!note.isEmpty()) {
                         detail += "\n备注: " + note;
                     }
-                    saveToDatabase("手动记录", detail, MoodSelectionPolicy.isPositiveMood(index));
-                    updateStreak();
-                    loadHistoryData();
-                    showSnackbar(getString(R.string.mood_picker_saved, label));
-                    showManualMoodAiPrompt(detail);
+                    String record = detail;
+                    executor.execute(() -> {
+                        boolean saved = dbHelper.saveRecord("手动记录", record,
+                                MoodSelectionPolicy.isPositiveMood(index));
+                        postToView(() -> {
+                            if (!saved) {
+                                showSnackbar(getString(R.string.record_write_failed));
+                                return;
+                            }
+                            updateStreak();
+                            loadHistoryData();
+                            showSnackbar(getString(R.string.mood_picker_saved, label));
+                            if (isResumed() && !isHidden()) showManualMoodAiPrompt(record);
+                        });
+                    });
                 });
     }
 
@@ -315,9 +378,7 @@ public class HistoryFragment extends Fragment {
                 .setTitle(R.string.dialog_clear_title)
                 .setMessage(R.string.dialog_clear_message)
                 .setPositiveButton(R.string.dialog_clear_confirm, (d, w) -> {
-                    SQLiteDatabase db = dbHelper.getWritableDatabase();
-                    db.execSQL("DELETE FROM " + Constants.TABLE_RECORDS);
-                    db.close();
+                    ((MainActivity) requireActivity()).clearHistory();
                     loadHistoryData();
                 })
                 .setNegativeButton(getString(R.string.dialog_cancel), null).show();
@@ -341,16 +402,12 @@ public class HistoryFragment extends Fragment {
     // ═══════════════════════════════════════════════════════════════
     // 数据库操作
     // ═══════════════════════════════════════════════════════════════
-    private void saveToDatabase(String type, String detail, boolean positive) {
-        executor.execute(() -> dbHelper.saveRecord(type, detail, positive));
-    }
-
     public void loadHistoryData() {
-        if (chartContainer != null) chartContainer.removeAllViews();
+        if (getView() == null || executor == null || executor.isShutdown()) return;
         executor.execute(() -> {
-            SQLiteDatabase db = dbHelper.getReadableDatabase();
             Cursor statCursor = null, cursor = null;
             try {
+                SQLiteDatabase db = dbHelper.getReadableDatabase();
                 int dateFilter = vm.getDateFilter().getValue() != null ? vm.getDateFilter().getValue() : 0;
                 int moodFilter = vm.getMoodFilter().getValue() != null ? vm.getMoodFilter().getValue() : 0;
 
@@ -377,7 +434,7 @@ public class HistoryFragment extends Fragment {
                     if (isPos) posCount++; else negCount++;
                     float moodScore = calculateMoodScore(detail, isPos);
                     chartData.add(moodScore);
-                    rows.add(new String[]{time, type, detail, String.valueOf(isPos)});
+                    rows.add(new String[]{time, type, detail, isPos ? "1" : "0"});
                 }
 
                 final int fPosCount = posCount, fNegCount = negCount;
@@ -394,32 +451,51 @@ public class HistoryFragment extends Fragment {
                 Collections.reverse(fChartData);
 
                 final float fAvgScore = avgScore;
-                requireActivity().runOnUiThread(() -> {
+                com.example.emoscope.AiMemoryEngine.MemoryResult memory =
+                        com.example.emoscope.AiMemoryEngine.analyze(db);
+                postToView(() -> {
                     vm.setHistoryData(rows, fPosCount + fNegCount, fPosCount, fNegCount,
                             fChartData, fAvgScore, isEmpty);
-                    boolean hasTrend = fChartData.size() >= 3;
-                    if (tvChartEmpty != null) {
-                        tvChartEmpty.setVisibility(hasTrend ? View.GONE : View.VISIBLE);
-                    }
-                    if (hasTrend && chartContainer != null) {
-                        // 收集日期标签
-                        List<String> dates = new ArrayList<>();
-                        for (String[] row : rows) dates.add(row[0]);
-                        Collections.reverse(dates);
-                        chartContainer.addView(new EmoLineChartView(requireContext(), fChartData, dates));
-                    }
+                    values = fChartData;
+                    dates = new ArrayList<>();
+                    for (String[] row : rows) dates.add(row[0]);
+                    Collections.reverse(dates);
+                    renderChart();
+                    View box = requireView().findViewById(R.id.memory);
+                    boolean stress = showKeywords(R.id.concerns, R.string.tidal_concern, memory.topStressSources);
+                    boolean joy = showKeywords(R.id.joys, R.string.tidal_happy, memory.topJoySources);
+                    box.setVisibility(memory.totalRecords >= 3 && (stress || joy) ? View.VISIBLE : View.GONE);
                     vm.setRefreshing(false);
+                });
+            } catch (android.database.SQLException error) {
+                postToView(() -> {
+                    vm.setRefreshing(false);
+                    showSnackbar("读取记录失败，请检查本机空间后下拉重试。");
                 });
             } finally {
                 if (statCursor != null) statCursor.close();
                 if (cursor != null) cursor.close();
-                db.close();
             }
         });
     }
 
+    private boolean showKeywords(int id, int format,
+            List<com.example.emoscope.AiMemoryEngine.KeywordCount> keywords) {
+        TextView label = requireView().findViewById(id);
+        boolean present = keywords != null && !keywords.isEmpty();
+        label.setVisibility(present ? View.VISIBLE : View.GONE);
+        if (present) {
+            List<String> words = new ArrayList<>();
+            for (int i = 0; i < Math.min(3, keywords.size()); i++) words.add(keywords.get(i).keyword);
+            label.setText(getString(format, android.text.TextUtils.join("、", words)));
+        }
+        return present;
+    }
+
     private float calculateMoodScore(String detail, boolean fallbackIsPos) {
         float score = fallbackIsPos ? 75f : 25f;
+        int manual = com.example.emoscope.MoodSpectrumPolicy.manualScore(detail, -1);
+        if (manual >= 0) return manual;
         try {
             Matcher m = Pattern.compile("(愉悦|平静|低落|紧绷|惊恐|疲惫)\\s+(\\d+)%").matcher(detail);
             float totalWeight = 0f, totalPerc = 0f;
@@ -479,41 +555,37 @@ public class HistoryFragment extends Fragment {
     private void executeResearchExport(int format) {
         executor.execute(() -> {
             SQLiteDatabase db = dbHelper.getReadableDatabase();
-            try {
-                List<ResearchDataExporter.Record> rows = HistoryExportRepository.loadResearchRows(db);
+            List<ResearchDataExporter.Record> rows = HistoryExportRepository.loadResearchRows(db);
 
-                if (rows.isEmpty()) {
-                    runOnUiThreadSafe(() -> showSnackbar("暂无可导出的研究数据"));
-                    return;
-                }
-
-                String ts = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
-                HistoryExportRepository.ExportData export = HistoryExportRepository.buildResearchExport(
-                        rows, format == 0, ts);
-                String reportStr = export.content;
-                String fileName = export.fileName;
-                String mimeType = export.mimeType;
-                String savedPath = saveExportFile(fileName, reportStr);
-
-                runOnUiThreadSafe(() -> {
-                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                    shareIntent.setType(mimeType);
-                    shareIntent.putExtra(Intent.EXTRA_SUBJECT, fileName);
-                    shareIntent.putExtra(Intent.EXTRA_TEXT, reportStr);
-                    if (savedPath != null) {
-                        java.io.File file = new java.io.File(savedPath);
-                        Uri fileUri = androidx.core.content.FileProvider.getUriForFile(
-                                requireContext(),
-                                requireContext().getPackageName() + ".fileprovider", file);
-                        shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
-                        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    }
-                    startActivity(Intent.createChooser(shareIntent, "分享匿名研究数据"));
-                    if (savedPath != null) showSnackbar("匿名研究数据已保存");
-                });
-            } finally {
-                db.close();
+            if (rows.isEmpty()) {
+                runOnUiThreadSafe(() -> showSnackbar("暂无可导出的研究数据"));
+                return;
             }
+
+            String ts = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
+            HistoryExportRepository.ExportData export = HistoryExportRepository.buildResearchExport(
+                    rows, format == 0, ts);
+            String reportStr = export.content;
+            String fileName = export.fileName;
+            String mimeType = export.mimeType;
+            String savedPath = saveExportFile(fileName, reportStr);
+
+            runOnUiThreadSafe(() -> {
+                Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                shareIntent.setType(mimeType);
+                shareIntent.putExtra(Intent.EXTRA_SUBJECT, fileName);
+                shareIntent.putExtra(Intent.EXTRA_TEXT, reportStr);
+                if (savedPath != null) {
+                    java.io.File file = new java.io.File(savedPath);
+                    Uri fileUri = androidx.core.content.FileProvider.getUriForFile(
+                            requireContext(),
+                            requireContext().getPackageName() + ".fileprovider", file);
+                    shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
+                    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                }
+                startActivity(Intent.createChooser(shareIntent, "分享匿名研究数据"));
+                if (savedPath != null) showSnackbar("匿名研究数据已保存");
+            });
         });
     }
 
@@ -532,47 +604,43 @@ public class HistoryFragment extends Fragment {
     private void executeExport(int format, int days) {
         executor.execute(() -> {
             SQLiteDatabase db = dbHelper.getReadableDatabase();
-            try {
-                List<HistoryExportFormatter.Record> rows = HistoryExportRepository.loadRows(db, days);
-                if (rows.isEmpty()) {
-                    runOnUiThreadSafe(() -> showSnackbar("报告生成失败：暂无情绪记录"));
-                    return;
+            List<HistoryExportFormatter.Record> rows = HistoryExportRepository.loadRows(db, days);
+            if (rows.isEmpty()) {
+                runOnUiThreadSafe(() -> showSnackbar("报告生成失败：暂无情绪记录"));
+                return;
+            }
+
+            String ts = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
+            String generatedAt = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
+            HistoryExportRepository.ExportData export = HistoryExportRepository.buildExport(
+                    rows, format, ts, generatedAt);
+            String savedPath = saveExportFile(export.fileName, export.content);
+            final String finalReport = export.content;
+            final String finalFileName = export.fileName;
+            final String finalMimeType = export.mimeType;
+            final String finalSavedPath = savedPath;
+
+            runOnUiThreadSafe(() -> {
+                Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                shareIntent.setType(finalMimeType);
+                shareIntent.putExtra(Intent.EXTRA_SUBJECT, finalFileName);
+                shareIntent.putExtra(Intent.EXTRA_TEXT, finalReport);
+
+                if (finalSavedPath != null) {
+                    java.io.File file = new java.io.File(finalSavedPath);
+                    Uri fileUri = androidx.core.content.FileProvider.getUriForFile(
+                            requireContext(),
+                            requireContext().getPackageName() + ".fileprovider", file);
+                    shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
+                    shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    shareIntent.setType("text/plain");
                 }
 
-                String ts = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
-                String generatedAt = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
-                HistoryExportRepository.ExportData export = HistoryExportRepository.buildExport(
-                        rows, format, ts, generatedAt);
-                String savedPath = saveExportFile(export.fileName, export.content);
-                final String finalReport = export.content;
-                final String finalFileName = export.fileName;
-                final String finalMimeType = export.mimeType;
-                final String finalSavedPath = savedPath;
-
-                runOnUiThreadSafe(() -> {
-                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                    shareIntent.setType(finalMimeType);
-                    shareIntent.putExtra(Intent.EXTRA_SUBJECT, finalFileName);
-                    shareIntent.putExtra(Intent.EXTRA_TEXT, finalReport);
-
-                    if (finalSavedPath != null) {
-                        java.io.File file = new java.io.File(finalSavedPath);
-                        Uri fileUri = androidx.core.content.FileProvider.getUriForFile(
-                                requireContext(),
-                                requireContext().getPackageName() + ".fileprovider", file);
-                        shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
-                        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        shareIntent.setType("text/plain");
-                    }
-
-                    startActivity(Intent.createChooser(shareIntent, getString(R.string.export_chooser_title)));
-                    if (finalSavedPath != null) {
-                        showSnackbar(getString(R.string.export_saved));
-                    }
-                });
-            } finally {
-                db.close();
-            }
+                startActivity(Intent.createChooser(shareIntent, getString(R.string.export_chooser_title)));
+                if (finalSavedPath != null) {
+                    showSnackbar(getString(R.string.export_saved));
+                }
+            });
         });
     }
 
@@ -589,7 +657,7 @@ public class HistoryFragment extends Fragment {
 
     private void runOnUiThreadSafe(Runnable action) {
         if (!isAdded() || getActivity() == null) return;
-        requireActivity().runOnUiThread(() -> {
+        postToView(() -> {
             if (isAdded()) action.run();
         });
     }
@@ -610,7 +678,7 @@ public class HistoryFragment extends Fragment {
                             cursor.getString(3), cursor.getString(4)});
                 }
                 if (rows.isEmpty()) {
-                    requireActivity().runOnUiThread(() -> showSnackbar("暂无足够数据生成洞察"));
+                    postToView(() -> showSnackbar("暂无足够数据生成洞察"));
                     return;
                 }
 
@@ -662,7 +730,7 @@ public class HistoryFragment extends Fragment {
                         gentleHint);
 
                 final String finalInsight = insight;
-                requireActivity().runOnUiThread(() -> {
+                postToView(() -> {
                     new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                             .setTitle("AI 情绪洞察")
                             .setMessage(finalInsight)
@@ -671,7 +739,6 @@ public class HistoryFragment extends Fragment {
                 });
             } finally {
                 if (cursor != null) cursor.close();
-                db.close();
             }
         });
     }
@@ -682,59 +749,55 @@ public class HistoryFragment extends Fragment {
     private void show30DayReview() {
         executor.execute(() -> {
             SQLiteDatabase db = dbHelper.getReadableDatabase();
-            try {
-                AiMemoryEngine.MemoryResult result = AiMemoryEngine.analyze(db);
-                if (result.totalRecords < 3) {
-                    requireActivity().runOnUiThread(() ->
-                            showSnackbar("需要至少 3 条记录才能生成回顾，继续记录吧 🌱"));
-                    return;
-                }
-                StringBuilder sb = new StringBuilder();
-                sb.append("回溯样本：最近 30 天，共 ").append(result.totalRecords).append(" 条\n");
-                sb.append("情绪均值：").append(String.format("%.0f", result.avgScore)).append(" / 100\n");
-                sb.append("平稳占比：").append(String.format("%.0f", result.positivityRatio)).append("%\n");
-                if (result.streakDays > 1) {
-                    sb.append("连续记录：").append(result.streakDays).append(" 天\n");
+            AiMemoryEngine.MemoryResult result = AiMemoryEngine.analyze(db);
+            if (result.totalRecords < 3) {
+                postToView(() ->
+                        showSnackbar("需要至少 3 条记录才能生成回顾，继续记录吧 🌱"));
+                return;
+            }
+            StringBuilder sb = new StringBuilder();
+            sb.append("回溯样本：最近 30 天，共 ").append(result.totalRecords).append(" 条\n");
+            sb.append("情绪均值：").append(String.format(Locale.getDefault(), "%.0f", result.avgScore)).append(" / 100\n");
+            sb.append("平稳占比：").append(String.format(Locale.getDefault(), "%.0f", result.positivityRatio)).append("%\n");
+            if (result.streakDays > 1) {
+                sb.append("连续记录：").append(result.streakDays).append(" 天\n");
+            }
+            sb.append("\n");
+            if (result.dominantEmotion != null && !result.dominantEmotion.isEmpty()) {
+                sb.append("这段时间最常出现的情绪线索：").append(result.dominantEmotion).append("\n");
+            }
+            if (result.weeklyTrendDesc != null && !result.weeklyTrendDesc.isEmpty()) {
+                sb.append("近两周趋势：").append(result.weeklyTrendDesc).append("\n\n");
+            }
+            if (!result.topStressSources.isEmpty()) {
+                sb.append("你可能在意的：\n");
+                int r = 1;
+                for (AiMemoryEngine.KeywordCount kc : result.topStressSources) {
+                    sb.append("  ").append(r++).append(". ").append(kc.keyword)
+                            .append("（").append(kc.count).append("次）\n");
+                    if (r > 3) break;
                 }
                 sb.append("\n");
-                if (result.dominantEmotion != null && !result.dominantEmotion.isEmpty()) {
-                    sb.append("这段时间最常出现的情绪线索：").append(result.dominantEmotion).append("\n");
-                }
-                if (result.weeklyTrendDesc != null && !result.weeklyTrendDesc.isEmpty()) {
-                    sb.append("近两周趋势：").append(result.weeklyTrendDesc).append("\n\n");
-                }
-                if (!result.topStressSources.isEmpty()) {
-                    sb.append("你可能在意的：\n");
-                    int r = 1;
-                    for (AiMemoryEngine.KeywordCount kc : result.topStressSources) {
-                        sb.append("  ").append(r++).append(". ").append(kc.keyword)
-                                .append("（").append(kc.count).append("次）\n");
-                        if (r > 3) break;
-                    }
-                    sb.append("\n");
-                }
-                if (!result.topJoySources.isEmpty()) {
-                    sb.append("让你开心的事：\n");
-                    int r = 1;
-                    for (AiMemoryEngine.KeywordCount kc : result.topJoySources) {
-                        sb.append("  ").append(r++).append(". ").append(kc.keyword)
-                                .append("（").append(kc.count).append("次）\n");
-                        if (r > 3) break;
-                    }
-                }
-                sb.append("\n提醒：这只是基于记录的回看，不是诊断。数据只保存在你的手机上。");
-
-                final String reviewText = sb.toString();
-                requireActivity().runOnUiThread(() -> {
-                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                            .setTitle("30天情绪回顾")
-                            .setMessage(reviewText)
-                            .setPositiveButton("谢谢，我看到了", null)
-                            .show();
-                });
-            } finally {
-                db.close();
             }
+            if (!result.topJoySources.isEmpty()) {
+                sb.append("让你开心的事：\n");
+                int r = 1;
+                for (AiMemoryEngine.KeywordCount kc : result.topJoySources) {
+                    sb.append("  ").append(r++).append(". ").append(kc.keyword)
+                            .append("（").append(kc.count).append("次）\n");
+                    if (r > 3) break;
+                }
+            }
+            sb.append("\n提醒：这只是基于记录的回看，不是诊断。数据只保存在你的手机上。");
+
+            final String reviewText = sb.toString();
+            postToView(() -> {
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("30天情绪回顾")
+                        .setMessage(reviewText)
+                        .setPositiveButton("谢谢，我看到了", null)
+                        .show();
+            });
         });
     }
 
@@ -758,7 +821,7 @@ public class HistoryFragment extends Fragment {
 
                 final String path = file.getAbsolutePath();
                 final int recordCount = rows.size();
-                requireActivity().runOnUiThread(() -> {
+                postToView(() -> {
                     new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                             .setTitle("备份完成")
                             .setMessage("已保存 " + recordCount + " 条记录到：\n" + path)
@@ -766,9 +829,7 @@ public class HistoryFragment extends Fragment {
                             .show();
                 });
             } catch (Exception e) {
-                requireActivity().runOnUiThread(() -> showSnackbar("备份失败：" + e.getMessage()));
-            } finally {
-                db.close();
+                postToView(() -> showSnackbar("备份失败：" + e.getMessage()));
             }
         });
     }
@@ -789,38 +850,39 @@ public class HistoryFragment extends Fragment {
                         android.os.Environment.DIRECTORY_DOWNLOADS);
                 java.io.File dir = HistoryExportRepository.selectImportDirectory(downloads);
                 if (!dir.exists() || dir.listFiles() == null) {
-                    requireActivity().runOnUiThread(() -> showSnackbar(getString(R.string.import_json_empty)));
+                    postToView(() -> showSnackbar(getString(R.string.import_json_empty)));
                     return;
                 }
                 java.io.File latest = HistoryExportRepository.findLatestJsonBackup(dir);
                 if (latest == null) {
-                    requireActivity().runOnUiThread(() -> showSnackbar(getString(R.string.import_json_empty)));
+                    postToView(() -> showSnackbar(getString(R.string.import_json_empty)));
                     return;
                 }
                 // 取最新的备份文件
                 String content = HistoryExportRepository.readUtf8(latest);
                 int count;
                 SQLiteDatabase db = dbHelper.getWritableDatabase();
-                try {
-                    count = HistoryExportRepository.importBackup(db, content);
-                } finally {
-                    db.close();
-                }
+                count = HistoryExportRepository.importBackup(db, content);
 
                 final int importedCount = count;
-                requireActivity().runOnUiThread(() -> {
+                postToView(() -> {
                     showSnackbar(String.format(Locale.getDefault(),
                             getString(R.string.import_json_success), importedCount));
                     loadHistoryData();
                 });
             } catch (Exception e) {
-                requireActivity().runOnUiThread(() -> showSnackbar("恢复失败：" + e.getMessage()));
+                postToView(() -> showSnackbar("未恢复记录。请检查备份格式、文件读取权限和剩余空间后重试。"));
             }
         });
     }
 
     private void showSnackbar(String msg) {
         View v = getView();
-        if (v != null) Snackbar.make(v, msg, Snackbar.LENGTH_SHORT).show();
+        if (v == null) return;
+        Snackbar snackbar = Snackbar.make(v, msg, Snackbar.LENGTH_SHORT)
+                .setTextColor(requireContext().getColor(R.color.tide_on_cta));
+        View nav = requireActivity().findViewById(R.id.bottomNav);
+        if (nav != null && nav.isShown()) snackbar.setAnchorView(nav);
+        snackbar.show();
     }
 }

@@ -20,8 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
+
 
 /**
  * Provides the non-UI parts of a history export: loading records, rendering content and saving it.
@@ -105,7 +104,7 @@ public final class HistoryExportRepository {
 
     public static File selectImportDirectory(File downloadsDirectory) {
         File currentDirectory = new File(downloadsDirectory, AppBrand.EXPORT_DIRECTORY);
-        if (currentDirectory.exists() && currentDirectory.listFiles() != null) {
+        if (findLatestJsonBackup(currentDirectory) != null) {
             return currentDirectory;
         }
         File legacyDirectory = new File(downloadsDirectory, AppBrand.LEGACY_EXPORT_DIRECTORY);
@@ -116,7 +115,7 @@ public final class HistoryExportRepository {
     }
 
     public static File findLatestJsonBackup(File directory) {
-        File[] files = directory.listFiles((ignored, name) -> name.endsWith(".json"));
+        File[] files = directory.listFiles(file -> file.isFile() && file.getName().endsWith(".json"));
         if (files == null || files.length == 0) {
             return null;
         }
@@ -154,23 +153,20 @@ public final class HistoryExportRepository {
     }
 
     public static int importBackup(SQLiteDatabase database, String content) throws Exception {
-        JSONArray records = new JSONArray(content);
-        database.beginTransaction();
-        try {
-            for (int index = 0; index < records.length(); index++) {
-                JSONObject record = records.getJSONObject(index);
+        return BackupImporter.restore(content, new BackupImporter.Store() {
+            public void begin() { database.beginTransaction(); }
+            public void commit() { database.setTransactionSuccessful(); }
+            public void end() { database.endTransaction(); }
+
+            public long insert(HistoryBackupFormatter.Record row) {
                 ContentValues values = new ContentValues();
-                values.put(Constants.COL_TIME, record.getString("time"));
-                values.put(Constants.COL_TYPE, record.getString("type"));
-                values.put(Constants.COL_DETAIL, record.getString("detail"));
-                values.put(Constants.COL_POSITIVE, record.optInt("positive", 1));
-                database.insert(Constants.TABLE_RECORDS, null, values);
+                values.put(Constants.COL_TIME, row.time);
+                values.put(Constants.COL_TYPE, row.type);
+                values.put(Constants.COL_DETAIL, row.detail);
+                values.put(Constants.COL_POSITIVE, row.positive);
+                return database.insertOrThrow(Constants.TABLE_RECORDS, null, values);
             }
-            database.setTransactionSuccessful();
-        } finally {
-            database.endTransaction();
-        }
-        return records.length();
+        });
     }
 
     public static final class ExportData {

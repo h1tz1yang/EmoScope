@@ -1,305 +1,60 @@
-# EmoScope — Multimodal Emotion Recognition and Psychological Assessment System
+# EmoScope 心镜 6.4
 
-<p align="center">
-  <strong>Record · Understand · Improve · Grow</strong>
+[简体中文](README.zh-CN.md)
+
+EmoScope is a local-first Android emotion journaling and reflection app redesigned around a dual-theme **Tidal State** UI (Morning Mist light mode / Deep Ocean dark mode). No API key is needed to start: slide the breathing orb to log how you feel right now, speak or capture facial cues, and review patterns in Rhythm.
+
+<p>
+  <img src="screenshots/tidal/now_light.png" alt="Now (light mist): breathing fluid orb, spectrum slider, and three entries" width="31%">
+  <img src="screenshots/tidal/rhythm_light.png" alt="Rhythm (light): spectrum distribution chart, stats, and 30-day local memory" width="31%">
+  <img src="screenshots/tidal/care_light.png" alt="Care (light): mindful breathing, journal, gratitude, and badges" width="31%">
+</p>
+<p>
+  <img src="screenshots/tidal/now_dark.png" alt="Now (deep ocean): breathing fluid orb, spectrum slider, and three entries" width="31%">
+  <img src="screenshots/tidal/rhythm_dark.png" alt="Rhythm (dark): spectrum distribution chart, stats, and 30-day local memory" width="31%">
+  <img src="screenshots/tidal/care_dark.png" alt="Care (dark): mindful breathing, journal, gratitude, and badges" width="31%">
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/version-1.0-B794F4?style=flat-square" alt="Version"/>
-  <img src="https://img.shields.io/badge/minSdk-24-green?style=flat-square" alt="Min SDK"/>
-  <img src="https://img.shields.io/badge/targetSdk-36-blue?style=flat-square" alt="Target SDK"/>
-  <img src="https://img.shields.io/badge/language-Java%2011-orange?style=flat-square" alt="Language"/>
-  <img src="https://img.shields.io/badge/arch-MVVM-purple?style=flat-square" alt="Architecture"/>
-  <img src="https://img.shields.io/badge/files-234-silver?style=flat-square" alt="Files"/>
-</p>
+> Screenshots above show **synthetic demo data** (12 entries across 7 days, including a demo journal note) captured inside an isolated emulator; production code contains no demo-data seeder.
 
-> 📖 [中文文档](README.zh-CN.md)
+> For architecture, executor isolation, consent/epoch cancellation, and 16 KB page-size findings, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Chinese).
 
----
+## Features
 
-## Overview
+- **Now (Live Canvas)**: Custom Canvas breathing petal orb (`MoodOrbView`) that shifts smoothly across a 5-state spectrum and respects reduced-motion settings. Slide to preview and tap **Log now**, or use the three frosted glass entries—Quick Record, Hold to Talk, and Face Cues. Voice discards cancelled gestures; tap the top-right avatar to open grouped Settings & Privacy.
+- **Rhythm (Trends & Timeline)**: Vertical range/dot distribution chart (`MoodSpectrumChartView`) with one-tap toggle to a smooth line trend, tabular-numeral summary stats, 30-day on-device memory keywords, date/mood filters, entry details, and TXT / CSV / Markdown exports.
+- **Care (Mindfulness & Progress)**: Spotlight breathing card (3 / 5 / 10 min Box & 4-7-8 exercises), balanced Journal and Gratitude tiles, ring-based level progress with a 12-badge grid, and a restrained SOS support entry.
+- **Backup & Restore**: JSON backups store records rather than all app preferences. Restore reads the newest JSON file in `Downloads/心镜`, falling back to `Downloads/EmoScope` if absent or empty, appends the batch (duplicate imports create duplicates), defaults missing legacy `positive` fields to `1`, and rolls back the whole transaction on failure.
+- **SOS support**: Starts with a cancellable countdown. After the countdown, sending an SMS requires choosing a breathing step and explicitly confirming the send (with a saved emergency contact and SMS permission). The hotline action asks before opening the system dialer. Message delivery and call connection are not guaranteed.
+- **Non-diagnostic boundary**: Facial cues, speech rate, experimental physiological trends, and reference scores are for self-reflection only; they are not medical diagnoses and do not replace professional care or emergency services.
 
-EmoScope is a multimodal emotion recognition and mental wellness companion that combines **real-time facial micro-expression analysis**, **voice emotion detection**, and a **30-day AI memory engine** to help you record, understand, and grow through your emotions.
+## Data Flow and Privacy Controls
 
-Unlike traditional mood-tracking apps that rely on manual input, EmoScope actively analyzes your emotional state through **52 facial blendshape coefficients** via Google MediaPipe, and fuses this with voice and speech-rate analysis through the DeepSeek large language model.
+- **Local storage**: Mood records stay in a local SQLite database. API keys and emergency contacts are protected with Android Keystore. No API key is bundled with the app.
+- **Exports and platform services**: Exported files may contain journal entries and notes—store them carefully. Clearing app data does not recall files already exported or shared. Camera frames are processed on-device. Whether system speech recognition uses the network depends on the device and recognition provider.
+- **Optional AI (DeepSeek)**: Defaults to `deepseek-flash`. In My Space → Optional AI Settings, save your own key first, then separately enable and confirm data sharing before any request is sent. Once consented, DeepSeek may receive transcripts, text submitted for interpretation, facial and physiological cues, and minimal required context; weekly reflections may include a summary and up to three entry excerpts.
+- **Revoking access**: Turn off the consent switch to revoke at any time; clearing or replacing the key resets consent. Revocation cancels active requests and queued retries, though it cannot recall data already sent.
 
-**This is not a cold detection tool. It is an AI that understands you.**
+## Build and Run
 
----
+Requires Android 7.0 (API 24) or newer; compile and target SDK are 36. The verified Windows setup uses JDK 21 and the project Gradle wrapper. Set `JAVA_HOME` and `ANDROID_HOME`, install the SDK, platform-tools, and emulator, and create a dedicated test AVD named `EmoScopeTest`. If your toolchain has trouble with non-ASCII paths, copy the build-required sources and scripts to an ASCII-only folder first. Resolve dependencies before adding `--offline`.
 
-## Philosophy
+~~~powershell
+.\gradlew.bat testDebugUnitTest assembleDebug lintDebug
+$env:ANDROID_ADB_SERVER_PORT = "5041"
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+& $adb -P 5041 start-server
+Start-Process "$env:ANDROID_HOME\emulator\emulator.exe" -ArgumentList "-avd EmoScopeTest -port 5580 -read-only -no-window -no-snapshot -no-audio -gpu swiftshader_indirect" -WindowStyle Hidden
+& $adb -P 5041 -s emulator-5580 wait-for-device
+while ((& $adb -P 5041 -s emulator-5580 shell getprop sys.boot_completed) -ne "1") { Start-Sleep -Seconds 2 }
+& $adb -P 5041 -s emulator-5580 install -r app\build\outputs\apk\debug\app-debug.apk
+& $adb -P 5041 -s emulator-5580 shell am start -n com.example.emoscope/.MainActivity
+~~~
 
-```
-Record  →  Understand  →  Improve  →  Grow
-Voice       AI             Tools        Levels
-Face        Memory         Journal      Badges
-Manual      Insights       Meditate     Reports
-```
+Use ADB screenshots when running headless; omit `-no-window` for interactive testing. Stop the instance with `& $adb -P 5041 -s emulator-5580 emu kill`.
 
----
+## Verification and Known Limits
 
-## Core Features
-
-### Face Emotion Analysis
-- **52 MediaPipe FaceLandmarker blendshapes** tracked in real-time
-- **10-dimensional emotion space**: Joy, Sadness, Anger, Fear, Surprise, Disgust, Contempt, Anxiety, Fatigue, Calm
-- **EMA smoothing** (α=0.3) eliminates frame-to-frame jitter
-- **Weighted scoring**: each emotion assigned a psychological weight (Joy=95, Fear=10), producing a 0-100 composite index
-- **Top-3 display**: dominant emotions shown with exact percentages on camera overlay
-- **Photo capture & score**: one-tap snapshot of current facial emotions saved to database
-- **Auto SOS trigger**: when negative emotions dominate >35%
-
-### Voice Emotion Recognition
-- Android native `SpeechRecognizer` with `zh-CN` language
-- **Real-time transcription** via `onPartialResults` callbacks
-- **Speech rate analysis**: fast (>4.5 char/s) = stressed, slow (<1.5 char/s) = low
-- Custom **VoiceWaveView** — 5 animated vocal bars dancing to your voice
-- Custom **SonarRippleView** — expanding sonar rings from the mic button
-- DeepSeek LLM fuses voice text + facial emotions + speech rate + ambient light
-
-### AI Long-Term Memory Engine
-- **AiMemoryEngine**: 30-day retrospective analysis, fully local computation
-- **Stress source Top-3**: keyword frequency across 30+ stress keywords
-- **Joy source Top-3**: 25+ happiness keywords matched against all records
-- **Emotional low-point localization**: exact date of lowest weighted score
-- **Highlight moments**: highest scores and longest positive streaks
-- **Weekly AI report**: Canvas-rendered PNG with FileProvider sharing
-
-### Growth System
-- **Lv1-Lv5 level progression**: Observer → Recorder → Explorer → Manager → Self-Master
-- **12 achievement badges**: unlocked by records, streaks, journals, meditation, gratitude
-- **ConfettiView particle burst** on badge unlock
-- **Streak tracking**: automatic daily record detection
-
-### Wellness Workshop
-- **Emotion Journal**: daily writing with prompts, SQLite persistence, draft auto-load
-- **Meditation Timer**: full-screen immersive 3/5/10-minute sessions
-- **Gratitude List**: 3 things daily, SharedPreferences persistence
-- **Emotion Timeline**: feed-style browsing with auto date grouping (Today/Yesterday/date)
-
-### Daily Care
-- **Focus goal system**: selectable personal growth goals (habit building, stress reduction, pre-sleep wind-down, low-mood cycle identification)
-- **Homepage care card**: dynamic daily status + one-tap action based on current emotional trend
-- **Privacy center**: centralized data clearing — one tap wipes all local data (DB, prefs, keys, notifications)
-
-### SOS Emergency Intervention
-- **Triple trigger**: facial negative detection + phone shake + manual button
-- **3-2-1 countdown** confirmation dialog
-- **BreathingOverlayView**: 5-layer gradient purple concentric rings
-- **Dual breathing modes**: Box Breathing (4-4-4-4) + 4-7-8 Deep Relaxation
-- **Auto SMS** to preset emergency contact
-- **One-tap dial** to national psychological hotline
-- **Privacy mode**: FLAG_SECURE screenshots blocking
-
-### Data Management
-- **3-format export**: TXT, CSV, Markdown with time-range filtering
-- **JSON full backup/restore**
-- **Smart notifications**: daily reminders with mood-based personalization
-- **Weekly report push** via AlarmManager + BootReceiver
-
-### Security
-- **Biometric lock**: fingerprint/face unlock via AndroidX Biometric
-- **All data local**: SQLite + SharedPreferences, zero cloud dependency
-- **SecureStorage**: KeyChain-encrypted API key and contacts
-- **DeepSeek API**: HTTPS encrypted
-
----
-
-## Tech Stack
-
-| Component | Technology |
-|-----------|-----------|
-| Language | Java 11 |
-| Min / Target SDK | 24 / 36 |
-| Face Detection | Google MediaPipe FaceLandmarker (52 blendshapes) |
-| Voice Recognition | Android SpeechRecognizer (zh-CN) |
-| AI Chat | DeepSeek Chat API via OkHttp |
-| Camera | CameraX + ImageAnalysis (RGBA_8888) |
-| Database | SQLite via SQLiteOpenHelper |
-| Storage | SharedPreferences + SecureStorage (Android KeyChain) |
-| UI | Material Design 3 (DayNight, custom ShapeAppearance) |
-| Architecture | Single Activity + 4 Fragments, MVVM |
-| Notifications | AlarmManager + BroadcastReceiver |
-| Biometrics | AndroidX Biometric |
-| Animations | ObjectAnimator, ValueAnimator, custom Canvas views |
-
----
-
-## Project Structure
-
-> 234 files · 30 Java sources · 139 drawables · 7 layouts
-
-### Core Layer — `app/src/main/java/com/example/emoscope/`
-
-**Engines**
-
-| File | Role |
-|------|------|
-| `FaceAnalyzer.java` | 52 MediaPipe blendshapes → 10 emotions → EMA smoothing → weighted 0-100 score |
-| `AiMemoryEngine.java` | 30-day retrospective NLP: stress/joy sources Top-3, low-point/highlight detection |
-| `BreathingEngine.java` | Sequence-based breath animation: Box Breathing & 4-7-8, vibrate on phase change |
-| `DeepSeekClient.java` | OkHttp client: exponential backoff retry, streaming typewriter effect, structured prompt |
-| `EmoLineChartView.java` | Custom Canvas chart: gradient zones, dotted reference lines, date-labeled X-axis |
-
-**Controllers**
-
-| File | Role |
-|------|------|
-| `MainActivity.java` | Central hub — Camera/Voice/SOS delegated to dedicated controllers, fragment navigation |
-| `CameraEmotionController.java` | CameraX + MediaPipe lifecycle, light sampling, face inference throttling |
-| `VoiceRecognitionController.java` | Android SpeechRecognizer lifecycle and transcription callbacks |
-| `SosInterventionController.java` | SOS countdown, emergency SMS throttling, breathing overlay orchestration |
-
-**Custom Animation Views**
-
-| File | Role |
-|------|------|
-| `BreathingOverlayView.java` | 5-layer gradient purple concentric rings pulsing with breath rhythm |
-| `VoiceWaveView.java` | 5 randomly-heighted animated vocal bars during recording |
-| `SonarRippleView.java` | Expanding semi-transparent rings from mic button center |
-| `ConfettiView.java` | 60-particle colorful burst on badge unlock |
-
-**Utilities**
-
-| File | Role |
-|------|------|
-| `EmoDatabaseHelper.java` | SQLiteOpenHelper: table creation, migration, unified `saveRecord()` |
-| `MoodDialogHelper.java` | Shared 2×4 emoji grid mood picker with optional tags and notes |
-| `StreakManager.java` | Daily streak calculation: update, reset, format display text |
-| `HistoryAdapter.java` | RecyclerView adapter: dual ViewType (date header + record item), auto date grouping |
-| `SecureStorage.java` | Android KeyChain-backed encrypted storage for API keys and contacts |
-| `NotificationHelper.java` | AlarmManager scheduler: daily reminders, weekly summaries |
-| `ReminderReceiver.java` | BroadcastReceiver for alarm triggers |
-| `BootReceiver.java` | Re-registers all alarms after device reboot |
-| `LocalDataManager.java` | Centralized local data clearing |
-| `CrashHandler.java` | Global uncaught exception handler |
-
-**Fragments (MVVM)**
-
-| File | Tab | Content |
-|------|-----|---------|
-| `RadarFragment.java` | Home | Mood score, 7-day trend, daily care card, face analysis entry, AI observation, voice button |
-| `WorkshopFragment.java` | Growth | AI insight, level card, journal, meditation, gratitude, weekly report, badges |
-| `HistoryFragment.java` | Timeline | Emotion chart, stat capsules, filter chips, timeline feed with date headers |
-| `SettingsFragment.java` | Profile | Focus goal, privacy center, data clearing, biometric lock, notification & engine config |
-
-**ViewModels**
-
-| File | Role |
-|------|------|
-| `RadarViewModel.java` | Face/Light/Voice/AI response/SOS/TTS LiveData for homepage |
-| `HistoryViewModel.java` | History items, stats, filters, refresh state for timeline page |
-
-### Resource Layer — `app/src/main/res/`
-
-| Directory | Contents |
-|-----------|----------|
-| `anim/` | 10 custom animation XMLs |
-| `color/` | Bottom nav tint selector |
-| `drawable/` | 139 vector drawable icons, gradient shapes, card backgrounds, theme assets |
-| `layout/` | 7 XML layouts |
-| `menu/` | 4-tab bottom navigation menu |
-| `values/` | Colors (70+), themes (Material 3 DayNight), shapes, strings (50+) |
-| `values-night/` | Dark theme color overrides |
-| `xml/` | FileProvider, Shortcuts, backup rules, network security config |
-
----
-
-## Key Design Decisions
-
-### Why 10 emotions instead of 6?
-Paul Ekman's basic 6 emotions were extended with contempt (Ekman's later work), anxiety (clinical relevance), fatigue (daily life), and calm (baseline state). MediaPipe's 52 blendshapes provide sufficient signal granularity.
-
-### Why weighted scoring?
-A dominance of "joy" (weight 95) is very different from "fear" (weight 10). The weighted composite gives a single intuitive 0-100 number reflecting overall well-being.
-
-### Why local-first?
-Facial expression data is extremely personal. Everything stores locally. The AI memory engine runs fully offline. Only user-initiated DeepSeek calls go over the network.
-
-### Why controller extraction?
-MainActivity originally contained all camera, voice, and SOS logic inline (~1000 lines). Extracting `CameraEmotionController`, `VoiceRecognitionController`, and `SosInterventionController` achieves single-responsibility isolation, making each subsystem independently testable.
-
----
-
-## Getting Started
-
-### Prerequisites
-- Android Studio Hedgehog or later
-- JDK 11+
-- Android SDK 36
-- A DeepSeek API key (set in app Settings)
-
-### Build
-
-```bash
-git clone https://github.com/huangziyangggg/EmoScope.git
-cd EmoScope
-
-# Debug
-./gradlew assembleDebug
-
-# Release (requires keystore.properties)
-./gradlew assembleRelease
-```
-
-APK output: `app/build/outputs/apk/debug/app-debug.apk`
-
-### Run on Emulator
-
-```bash
-emulator -avd Medium_Phone &
-adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
-adb -s emulator-5554 shell am start -n com.example.emoscope/.MainActivity
-```
-
-### First Launch
-1. Grant camera + microphone permissions
-2. Tap the face analysis entry on the homepage
-3. Hold the voice button at the bottom to speak
-4. Explore the Growth, Timeline, and Profile tabs
-
----
-
-## Privacy & Compliance
-
-EmoScope is an emotion journaling and self-support tool. It is **not a medical diagnosis product** and does not replace doctors, therapists, or emergency services.
-
-| Data | Handling |
-|------|----------|
-| Camera | On-device face emotion analysis only; frames are not uploaded |
-| Microphone | Android SpeechRecognizer converts speech to text |
-| SMS | Only sent to preset emergency contact during SOS flow |
-| AI Analysis | Text and minimal context may be sent to DeepSeek when AI features are used |
-| Local Records | Stored in local SQLite database |
-| API Key & Contacts | Encrypted via Android Keystore (SecureStorage) |
-| User Control | Profile → Privacy Center for data usage; Profile → Clear Local Data to delete all |
-
----
-
-## Requirements
-
-- Android 7.0 (API 24) or higher
-- Camera (optional, for face analysis)
-- Microphone (optional, for voice input)
-- ~78 MB storage
-- Internet (for DeepSeek AI voice analysis only)
-
----
-
-## License
-
-Developed at **Harbin Institute of Technology** as a multimodal emotion recognition and psychological assessment system.
-
----
-
-## Contact
-
-GitHub: [@huangziyangggg](https://github.com/huangziyangggg)
-
----
-
-<p align="center"><em>
-Emotions are weather; you are the sky.<br>
-EmoScope helps you record every cloud,<br>
-until you see that you have always been vast.
-</em></p>
+- **Verified**: In an isolated ASCII-only build directory (JDK 21 / Gradle 8.13), offline checks passed with **120 JVM unit tests passing** (38 classes, 0 failed, 0 skipped), a debug APK build, and Lint at **0 errors / 358 warnings** (down 93 from 451 baseline, with zero rules suppressed). Emulator checks covered the Tidal State 3-tab shell and avatar-opened Settings, light/dark demo captures, spectrum/line chart toggle, 320×560 dp 1.5×/2.0× font scrolling, empty states, process-death restoration, Privacy Center, static reduced-motion rendering, and SOS countdown cancellation. Backup rollback, crash-log redaction, and SOS throttling were verified via unit tests and fakes.
+- **CI workflow**: [`.github/workflows/android-ci.yml`](.github/workflows/android-ci.yml) runs tests, Lint, and debug builds on JDK 21 / Gradle 8.13 without relying on the gitignored wrapper JAR (YAML validated locally; not yet run on GitHub).
+- **Not verified / limits**: The manifest locks portrait orientation, so landscape was not tested. Physical-device speech recognition, real camera capture and accuracy, cross-device restore, live external AI responses, and real SMS or phone calls remain untested. Two `arm64-v8a` native libraries (`libmediapipe_tasks_vision_jni.so` from MediaPipe `0.10.14` and `libimage_processing_util_jni.so` from CameraX `1.3.1`) are 4 KB aligned and require future dependency evaluation and 16 KB device regression testing. Android storage restrictions may affect access to Downloads, and the local SQLite database is not separately full-database encrypted. Physical-device regression testing is still needed before release.
