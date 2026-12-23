@@ -1,5 +1,12 @@
 # EmoScope 心镜 6.4
 
+<p>
+  <a href="https://github.com/h1tz1yang/EmoScope/actions/workflows/android-ci.yml"><img src="https://github.com/h1tz1yang/EmoScope/actions/workflows/android-ci.yml/badge.svg?branch=master" alt="Android CI"></a>
+  <img src="https://img.shields.io/badge/version-6.4-0F766E" alt="Version 6.4">
+  <img src="https://img.shields.io/badge/API-24%E2%80%9336-334155" alt="Android API 24 to 36">
+  <img src="https://img.shields.io/badge/Java-11-475569" alt="Java 11">
+</p>
+
 [简体中文](README.zh-CN.md)
 
 EmoScope is a local-first Android emotion journaling and reflection app redesigned around a dual-theme **Tidal State** UI (Morning Mist light mode / Deep Ocean dark mode). No API key is needed to start: slide the breathing orb to log how you feel right now, speak or capture facial cues, and review patterns in Rhythm.

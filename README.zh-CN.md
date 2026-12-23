@@ -1,5 +1,12 @@
 # 心镜 EmoScope 6.4
 
+<p>
+  <a href="https://github.com/h1tz1yang/EmoScope/actions/workflows/android-ci.yml"><img src="https://github.com/h1tz1yang/EmoScope/actions/workflows/android-ci.yml/badge.svg?branch=master" alt="Android CI"></a>
+  <img src="https://img.shields.io/badge/version-6.4-0F766E" alt="Version 6.4">
+  <img src="https://img.shields.io/badge/API-24%E2%80%9336-334155" alt="Android API 24 to 36">
+  <img src="https://img.shields.io/badge/Java-11-475569" alt="Java 11">
+</p>
+
 [English](README.md)
 
 心镜是一款本地优先、采用「潮汐状态」双主题设计（晨雾昼光 / 深海午夜）的 Android 情绪记录与回顾应用。无需配置 API 密钥即可完整使用：滑动首页呼吸光球选定此刻感受，或用语音与面容线索记录，再在「节律」中回看分布光谱与趋势曲线。

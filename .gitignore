@@ -42,3 +42,18 @@ app/src/main/assets/model-cn/
 
 # Old screenshots
 show_*.png
+screenshots/*.png
+screenshots/v64/
+
+# Local personal files, course materials and scratch outputs
+pre/
+Pre/
+tmp/
+item/
+academic_report_output/
+academic_software_optimize_output/
+.playwright-mcp/
+.superpowers/
+*.docx
+*.pdf
+docs/RESUME_PROJECT.md
